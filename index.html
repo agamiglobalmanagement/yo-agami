@@ -804,6 +804,9 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
 .sc-ok{margin-top:14px;padding:12px;border:1px dashed #0f0}
 
 
+/* first-visit hint (phones) */
+.yohint{position:fixed;left:50%;bottom:calc(var(--bar) + 14px);transform:translate(-50%,12px);z-index:70;padding:10px 18px;border-radius:999px;background:rgba(11,20,51,.92);border:1px solid rgba(124,190,255,.35);color:#eaf4ff;font:500 14px var(--ui);white-space:nowrap;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.yohint.on{opacity:1;transform:translate(-50%,0)}
 /* ---------- YO-OS Phone (small screens) ---------- */
 #sb,#home,.hw,#dock{display:none}
 @media (max-width:720px){
@@ -1053,6 +1056,20 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
     function sync(){ document.body.classList.toggle('app-open', !!document.querySelector('#wins .win:not([hidden])')); }
     new MutationObserver(sync).observe($('wins'), {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden']});
     $('home').addEventListener('click', function(){ document.querySelectorAll('#wins .win').forEach(function(w){ w.hidden = true; w.classList.remove('focus'); }); syncTasks(); blip(520, .04); });
+    // first visit on a phone: one quiet hint, shown once
+    var seen = false; try { seen = localStorage.getItem('yo_hint') === '1'; } catch (e) {}
+    if (!seen && mobile()){
+      var tries = 0;
+      setTimeout(function showHint(){
+        if ((document.body.classList.contains('app-open') || document.querySelector('#toasts .toast')) && tries++ < 10){ setTimeout(showHint, 2500); return; }
+        var hint = el('div', 'yohint', 'tap around. some things are hidden.');
+        document.body.appendChild(hint);
+        requestAnimationFrame(function(){ hint.classList.add('on'); });
+        function bye(){ hint.classList.remove('on'); setTimeout(function(){ hint.remove(); }, 500); document.removeEventListener('pointerdown', bye, true); }
+        setTimeout(bye, 6500); document.addEventListener('pointerdown', bye, true);
+        try { localStorage.setItem('yo_hint', '1'); } catch (e) {}
+      }, 5500);
+    }
   })();
 
   /* ---------- window manager ---------- */
@@ -1230,7 +1247,7 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
       '<div><p class="k" id="alK">New album · Coming November 25</p><h2>Stereo 80</h2><p class="meta">Yo Agami · Album · 8 tracks · November 25, 2026</p>' +
       '<div class="cd" id="alCd"><span><b data-u="d">0</b><small>days</small></span><span><b data-u="h">00</b><small>hours</small></span><span><b data-u="m">00</b><small>min</small></span><span><b data-u="s">00</b><small>sec</small></span></div>' +
       '<div class="out" id="alOut" hidden>OUT NOW</div>' +
-      '<div class="row"><a class="btn pri" href="' + SP + '" target="_blank" rel="noopener" id="alSp">' + svgSp + '<span>Follow on Spotify</span></a><button class="btn" type="button" id="alCal">Add to calendar</button><button class="btn" type="button" id="alShare">Share</button></div></div></div>' +
+      '<div class="row"><a class="btn pri" href="' + SP + '" target="_blank" rel="noopener" id="alSp">' + svgSp + '<span>Follow on Spotify</span></a><button class="btn" type="button" id="alCal">Add to calendar</button><a class="btn" href="' + IG + '" target="_blank" rel="noopener" id="alIg">' + svgIg + '<span>Follow @itsyoagami</span></a><button class="btn" type="button" id="alShare">Share</button></div></div></div>' +
       '<div class="tl" id="alList"></div><p class="note" id="alNote"></p></div>';
     var last = '';
     function render(){
@@ -1240,6 +1257,7 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
       b.querySelector('#alK').textContent = out ? 'New album · Out now' : 'New album · Coming November 25';
       b.querySelector('#alCd').hidden = out; b.querySelector('#alOut').hidden = !out;
       b.querySelector('#alSp span').textContent = out ? 'Listen on Spotify' : 'Follow on Spotify';
+      b.querySelector('#alCal').hidden = out;
       var h = '', n = 0;
       TRACKS.forEach(function(t, i){
         var ud = unlockDate(i), op = out || today >= ud, nw = !out && op && +dayStart(ud) === +today; if (op) n++;
@@ -1274,7 +1292,7 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
       '<div class="tp-scr"><canvas class="tp-st"></canvas><div class="tp-osd" hidden><span class="tp-pl">PLAY &#9654;</span><span class="tp-sp">SP</span>' +
       '<div class="tp-mid"><b>STEREO 80</b><span>YO AGAMI</span><em>the full tape</em></div><span class="tp-ct">0:00:00</span><span class="tp-dt">NOV 25 2026</span></div></div>' +
       '<div class="tp-sides">' + side('A', A, 0) + side('B', B, 4) + '</div>' +
-      '<div class="row" style="justify-content:center;margin:12px 0 4px"><a class="btn pri" href="' + ALBUM + '" target="_blank" rel="noopener">' + svgSp + 'Play Stereo 80</a></div>' +
+      '<div class="row" style="justify-content:center;margin:12px 0 4px"><a class="btn pri" href="' + ALBUM + '" target="_blank" rel="noopener">' + svgSp + 'Play Stereo 80</a><a class="btn" href="' + IG + '" target="_blank" rel="noopener">' + svgIg + 'Follow</a></div>' +
       '<p class="note">The tape finished recording. You found it.</p>' +
       (window.SPOTIFY_EMBED ? '<iframe class="tp-sp-f" title="Stereo 80 on Spotify" src="https://open.spotify.com/embed/album/3O2k2OAfbMbZL09Cazenkr?utm_source=generator&amp;theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>' : '') + '</div>';
     var cv = b.querySelector('.tp-st'), g = cv.getContext('2d'), osd = b.querySelector('.tp-osd'), ct = b.querySelector('.tp-ct'), t0 = performance.now(), raf, iv;
@@ -1627,7 +1645,7 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
         '<div class="dp-links"><a href="#" data-go="void.yo">void.yo</a><a href="#" data-go="mirror.yo">mirror.yo</a></div><canvas class="dp-cert" width="1200" height="800" hidden></canvas><div class="dp-save" hidden><button type="button" class="dp-b" data-act="cert-save">Save certificate</button></div></div>';
     };
     SITES['void.yo'] = function(){ return '<div class="vd"><p>there is nothing here.</p><div style="height:5000px"></div><p>you scrolled all the way down. respect.</p><a href="#" data-go="end.yo">end.yo</a></div>'; };
-    SITES['end.yo'] = function(){ return '<div class="dp"><div class="dp-h">THE END OF THE YO-NET</div><p>Nothing is past this point. Except the album. November 25.</p></div>'; };
+    SITES['end.yo'] = function(){ return '<div class="dp"><div class="dp-h">THE END OF THE YO-NET</div><p>Nothing is past this point. Except the album, out now.</p><p><a href="' + IG + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">follow @itsyoagami for what comes next</a></p></div>'; };
     SITES['mirror.yo'] = function(){ return '<div class="dp mir"><div class="dp-h">.uoy wollof t\'nseod rorrim ehT</div><p>.gnihtyreve ees nac eh ,ecaf on sah tsitra ehT</p></div>'; };
     SITES['stereo80.fm'] = function(){ return '<div class="fm"><div class="fm-logo">STEREO80<span>.FM</span></div><div class="fm-onair">● ON AIR</div>' +
       '<div class="fm-tuner"><div class="fm-freq"><b class="fmF">101.1</b> FM</div><input type="range" class="fm-dial" min="760" max="1080" value="1011" aria-label="Tune the radio"><small>Drag to tune · 76.0 to 108.0</small></div>' +
