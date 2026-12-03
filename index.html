@@ -804,6 +804,31 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
 .sc-ok{margin-top:14px;padding:12px;border:1px dashed #0f0}
 
 
+
+/* YO-OS radio */
+.radio{position:fixed;right:14px;bottom:calc(var(--bar) + 12px);z-index:65;display:flex;align-items:center;gap:8px;width:min(372px,calc(100vw - 20px));padding:8px 8px 8px 8px;border-radius:16px;background:rgba(9,18,48,.94);border:1px solid rgba(124,190,255,.3);box-shadow:0 12px 34px rgba(0,0,0,.5);color:#eaf4ff;font-family:var(--ui);opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s,border-color .4s}
+.radio.in{opacity:1;transform:none}
+.radio.on{border-color:rgba(255,79,216,.55);box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 22px rgba(255,79,216,.18)}
+.rd-c{width:42px;height:42px;border-radius:9px;flex:none}
+.rd-tx{flex:1;min-width:0;line-height:1.2}
+.rd-k{display:block;font-size:11px;color:#93a9d4;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-t{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-b{width:36px;height:36px;flex:none;border-radius:10px;border:1px solid rgba(124,190,255,.22);background:rgba(255,255,255,.05);display:grid;place-items:center;color:#eaf4ff;cursor:pointer;text-decoration:none}
+.rd-b:hover{border-color:var(--neon)}
+.rd-b svg{width:18px;height:18px;fill:currentColor}
+.rd-pp{background:linear-gradient(180deg,#5fb0ff,#1d4fd8);border-color:transparent}
+.rd-sp{color:#1DB954}
+body.has-radio #toasts{bottom:calc(var(--bar) + 84px)}
+.tr.playable{cursor:pointer}
+.tr.playable:hover{border-color:var(--neon)}
+.tr.playing{border-color:#ff4fd8;box-shadow:0 0 16px rgba(255,79,216,.25)}
+.tr.playing .n{color:#ff4fd8}
+@media (max-width:720px){
+  .radio{left:10px;right:10px;width:auto;bottom:calc(var(--bar) + 8px)}
+  body.app-open .radio{opacity:0;pointer-events:none;transform:translateY(14px)}
+  body.has-radio.app-open #toasts{bottom:calc(30px + env(safe-area-inset-bottom))}
+  .yohint{bottom:calc(var(--bar) + 76px)}
+}
 /* first-visit hint (phones) */
 .yohint{position:fixed;left:50%;bottom:calc(var(--bar) + 14px);transform:translate(-50%,12px);z-index:70;padding:10px 18px;border-radius:999px;background:rgba(11,20,51,.92);border:1px solid rgba(124,190,255,.35);color:#eaf4ff;font:500 14px var(--ui);white-space:nowrap;opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .yohint.on{opacity:1;transform:translate(-50%,0)}
@@ -929,6 +954,73 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
     o.type = type || 'square'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol || .04, t); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .06));
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + (d || .06) + .02);
   }
+
+  /* ---------- YO-OS radio: the album plays while you explore ---------- */
+  var RADIO = (function(){
+    var FILES = ['01-hot-wax', '02-vcr', '03-club-soda', '04-stereo-80', '05-walkmen', '06-jet-lag', '07-mixdown', '08-studio-b'];
+    var VOL = .42, BLOCK = ['beat', 'nightdrive', 'gta', 'kingdom', 'tape', 'player'];
+    var st = { i: 0, playing: false, ducked: false, started: false }, au = null, gain = null, bar = null;
+    var off = false; try { off = localStorage.getItem('yo_radio_off') === '1'; } catch (e) {}
+    function setOff(v){ off = v; try { localStorage.setItem('yo_radio_off', v ? '1' : '0'); } catch (e) {} }
+    function ensure(){
+      if (au) return;
+      au = new Audio(); au.preload = 'auto';
+      au.addEventListener('ended', function(){ load(st.i + 1); play(); });
+      var a = ctx();
+      if (a && a.createMediaElementSource){ try { var src = a.createMediaElementSource(au); gain = a.createGain(); gain.gain.value = 0; src.connect(gain); gain.connect(a.destination); } catch (e) { gain = null; } }
+      if (!gain) au.volume = VOL;
+    }
+    function load(i){ ensure(); st.i = (i + FILES.length) % FILES.length; au.src = 'music/' + FILES[st.i] + '.mp3'; ui(); }
+    function fade(to, ms){
+      if (!gain){ au.volume = to ? VOL : 0; return; }
+      var t = ctx().currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(to, t + ms / 1000);
+    }
+    function play(){
+      ensure(); if (!au.src) load(st.i);
+      var pr = au.play(); if (pr && pr.catch) pr.catch(function(){});
+      st.playing = true; st.started = true; fade(VOL, 1800); ui();
+    }
+    function pause(){ if (!au) return; fade(0, 250); setTimeout(function(){ if (!st.playing) au.pause(); }, 260); st.playing = false; ui(); }
+    function ui(){
+      if (!bar) return;
+      bar.querySelector('.rd-t').textContent = TRACKS[st.i] || 'Stereo 80';
+      bar.querySelector('.rd-k').textContent = st.playing ? 'now playing · Stereo 80' : st.started ? 'paused · Stereo 80' : 'tap anywhere to play · Stereo 80';
+      bar.classList.toggle('on', st.playing);
+      var b = bar.querySelector('.rd-pp'); b.innerHTML = st.playing ? '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+      b.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+      document.querySelectorAll('#alList .tr').forEach(function(r, k){ r.classList.toggle('playing', st.playing && k === st.i); });
+    }
+    function build(){
+      bar = el('div', 'radio', '<img src="stereo80.jpg" alt="" class="rd-c"><div class="rd-tx"><small class="rd-k"></small><b class="rd-t"></b></div>' +
+        '<button type="button" class="rd-b rd-pp" aria-label="Play"></button>' +
+        '<button type="button" class="rd-b rd-nx" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg></button>' +
+        '<a class="rd-b rd-sp" href="' + ALBUM + '" target="_blank" rel="noopener" aria-label="Full songs on Spotify" title="Full songs on Spotify">' + svgSp + '</a>' +
+        '<a class="rd-b rd-ig" href="' + IG + '" target="_blank" rel="noopener" aria-label="Follow @itsyoagami" title="Follow @itsyoagami">' + svgIg + '</a>');
+      bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Music player');
+      bar.querySelector('.rd-pp').addEventListener('click', function(e){ e.stopPropagation(); if (st.playing){ pause(); setOff(true); } else { setOff(false); play(); } });
+      bar.querySelector('.rd-nx').addEventListener('click', function(e){ e.stopPropagation(); setOff(false); load(st.i + 1); play(); });
+      bar.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(e){ e.stopPropagation(); }); });
+      document.body.appendChild(bar); document.body.classList.add('has-radio'); ui();
+      requestAnimationFrame(function(){ bar.classList.add('in'); });
+    }
+    // first tap anywhere starts the album (browsers allow sound only after a tap)
+    function first(e){
+      document.removeEventListener('pointerdown', first, true);
+      if (off || (bar && bar.contains(e.target))) return;
+      setTimeout(function(){ if (!st.started && !blocked()) play(); }, 60);
+    }
+    function blocked(){ return BLOCK.some(function(id){ return wins[id] && wins[id].el && !wins[id].el.hidden && document.body.contains(wins[id].el); }); }
+    // step aside when an app with its own sound is open, come back after
+    setInterval(function(){
+      if (!au) return;
+      var b = blocked();
+      if (b && st.playing){ pause(); st.ducked = true; }
+      else if (!b && st.ducked){ st.ducked = false; if (!off) play(); }
+    }, 800);
+    setTimeout(function(){ build(); document.addEventListener('pointerdown', first, true); }, 3200);
+    return { play: function(i){ setOff(false); if (i !== st.i || !au || !au.src) load(i); play(); } };
+  })();
+
   function chime(){ [523, 659, 784, 1047].forEach(function(f, i){ setTimeout(function(){ blip(f, .35, 'triangle', .05); }, i * 110); }); }
 
   /* ---------- icons (SVG) ---------- */
@@ -1261,9 +1353,10 @@ body.glitch #desk,body.glitch #wins{animation:gl .45s steps(3)}
       var h = '', n = 0;
       TRACKS.forEach(function(t, i){
         var ud = unlockDate(i), op = out || today >= ud, nw = !out && op && +dayStart(ud) === +today; if (op) n++;
-        h += '<div class="tr' + (op ? '' : ' locked') + (nw ? ' new' : '') + '"><span class="n">' + two(i + 1) + '</span><div><b>' + (op ? esc(t) : 'Locked track') + '</b>' + (op ? '' : '<small>Name unlocks ' + MON[ud.getMonth()] + ' ' + ud.getDate() + '</small>') + '</div><span class="st">' + (out ? 'Out now' : nw ? 'New today' : op ? 'Unlocked' : '🔒 ' + MON[ud.getMonth()] + ' ' + ud.getDate()) + '</span></div>';
+        h += '<div class="tr' + (op ? '' : ' locked') + (nw ? ' new' : '') + (out ? ' playable' : '') + '" data-i="' + i + '"><span class="n">' + two(i + 1) + '</span><div><b>' + (op ? esc(t) : 'Locked track') + '</b>' + (op ? '' : '<small>Name unlocks ' + MON[ud.getMonth()] + ' ' + ud.getDate() + '</small>') + '</div><span class="st">' + (out ? 'Out now' : nw ? 'New today' : op ? 'Unlocked' : '🔒 ' + MON[ud.getMonth()] + ' ' + ud.getDate()) + '</span></div>';
       });
       if (h !== last){ b.querySelector('#alList').innerHTML = h; last = h; }
+      if (out && !b._rd){ b._rd = 1; b.querySelector('#alList').addEventListener('click', function(e){ var r = e.target.closest('.tr'); if (r) RADIO.play(+r.getAttribute('data-i')); }); }
       b.querySelector('#alNote').textContent = out ? 'Stereo 80 is out now. Play it loud.' : n + ' of 8 song names unlocked. A new one unlocks every day.';
     }
     function tick(){
