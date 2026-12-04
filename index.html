@@ -886,6 +886,35 @@ body.has-radio #toasts{bottom:calc(var(--bar) + 84px)}
   #toasts{left:8px;right:8px;width:auto}
   body.app-open #toasts{bottom:calc(30px + env(safe-area-inset-bottom))}
 }
+
+/* ---------- declutter (radio smaller, logo free, calmer phone) ---------- */
+.radio{width:min(330px,calc(100vw - 20px));padding:6px;gap:6px;border-radius:14px}
+.rd-c{width:36px;height:36px;border-radius:8px}
+.rd-t{font-size:14px}
+.rd-b{width:32px;height:32px;border-radius:9px}
+.rd-b svg{width:16px;height:16px}
+body.has-radio .brand{bottom:calc(var(--bar) + 84px)}
+@media (max-width:720px){
+  .radio{left:auto;right:12px;width:auto;max-width:230px;padding:5px 6px 5px 5px;gap:8px;border-radius:999px;bottom:calc(var(--bar) + 10px)}
+  .rd-c{width:32px;height:32px;border-radius:50%}
+  .rd-k,.rd-nx,.rd-sp,.rd-ig{display:none!important}
+  .rd-t{font-size:13px;max-width:120px}
+  .rd-pp{width:32px;height:32px;border-radius:50%}
+  body.has-radio #toasts{bottom:calc(var(--bar) + 60px)}
+  body.has-radio .yom{bottom:var(--bar)}
+  .yohint{bottom:calc(var(--bar) + 60px)}
+  .pet{display:none!important}
+  #desk{padding:10px 14px 16px;gap:12px 4px}
+  .ico{gap:4px}
+  .ico svg,.ico img{width:52px;height:52px;padding:10px;border-radius:14px}
+  .ico img{padding:0}
+  .ico span{font-size:11px;max-width:70px}
+  .hw{padding:12px 14px;border-radius:20px;margin:0 2px 4px}
+  .hw-t{font-size:34px}
+  .hw-d{font-size:12px;margin-top:4px}
+  .hw-a img{width:62px;height:62px;border-radius:11px}
+  .hw-a span{font-size:10px;padding:2px 7px}
+}
 </style>
 </head>
 <body>
