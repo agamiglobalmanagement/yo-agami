@@ -2372,7 +2372,7 @@ body.has-radio #toasts{bottom:calc(var(--bar) + 84px)}
   /* ---------- Yo, the mascot ---------- */
   (function(){
     if (!TOP) return;
-    var F = ['walk1','walk2','stand','wave','cheer','shrug','point','cross','jump','laugh','think','sit','kick'], IMG = {};
+    var F = ['w1','w2','w3','w4','stand','wave','cheer','shrug','point','cross','jump','laugh','think','sit','kick'], IMG = {};
     F.forEach(function(k){ var i = new Image(); i.src = 'mascot/' + k + '.webp'; IMG[k] = i.src; });
     var m = el('div', 'yom', '<i class="yom-b"></i><img alt="Yo" src="' + IMG.stand + '">'); m.setAttribute('role', 'button'); m.setAttribute('aria-label', 'Yo');
     var img = m.querySelector('img'), bub = m.querySelector('.yom-b');
@@ -2389,7 +2389,7 @@ body.has-radio #toasts{bottom:calc(var(--bar) + 84px)}
       jump: ['woo!']
     };
     var TAP = ['wave', 'jump', 'laugh', 'cheer', 'kick', 'shrug'];
-    var x = Math.random() * Math.max(40, innerWidth - 160) + 20, v = 1.1, dir = Math.random() < .5 ? -1 : 1, mode = 'walk', until = 0, next = Date.now() + 4000 + Math.random() * 4000, fr = 0, frT = 0, hop = 0, bT;
+    var x = Math.random() * Math.max(40, innerWidth - 160) + 20, v = 1.5, dir = Math.random() < .5 ? -1 : 1, mode = 'walk', until = 0, next = Date.now() + 4000 + Math.random() * 4000, fr = 0, frT = 0, hop = 0, bT;
     function W(){ return innerWidth - (mobile() ? 84 : 112); }
     function say(t){ bub.textContent = t; bub.classList.add('on'); clearTimeout(bT); bT = setTimeout(function(){ bub.classList.remove('on'); }, 2600); }
     function pose(k, ms, line){ mode = 'pose'; img.src = IMG[k]; until = Date.now() + ms; if (k === 'jump') hop = 1; if (line !== false) say(line || pick(LINES[k] || ['yo'])); }
@@ -2403,11 +2403,11 @@ body.has-radio #toasts{bottom:calc(var(--bar) + 84px)}
       } else {
         x += v * dir; var w = W();
         if (x < 4){ x = 4; dir = 1; } else if (x > w){ x = w; dir = -1; }
-        if (now - frT > 230){ frT = now; fr ^= 1; img.src = IMG[fr ? 'walk2' : 'walk1']; }
+        if (now - frT > 150){ frT = now; fr = (fr + 1) % 4; img.src = IMG['w' + (fr + 1)]; }
         if (now > next){ var k = pick(['wave', 'point', 'point', 'cross', 'think', 'shrug', 'sit', 'cheer']); pose(k, k === 'sit' ? 4200 : 2800); }
       }
       if (hop > 0){ hop += 1; }
-      var y = mode === 'walk' ? -Math.abs(Math.sin(now / 230 * Math.PI)) * 3 : hop ? -Math.sin(Math.min(hop, 16) / 16 * Math.PI) * 38 : 0;
+      var y = mode === 'walk' ? -Math.abs(Math.sin(now / 300 * Math.PI)) * 2 : hop ? -Math.sin(Math.min(hop, 16) / 16 * Math.PI) * 38 : 0;
       if (hop > 16) hop = 0;
       m.classList.toggle('flip', dir < 0);
       m.style.transform = 'translate(' + (x | 0) + 'px,' + (y | 0) + 'px)';
