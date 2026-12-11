@@ -64,7 +64,7 @@ body.table-open{overflow:auto}
 <div id="start" role="button" tabindex="0" aria-label="Play"><span>&#9654; play</span></div>
 <canvas id="intro" aria-hidden="true"></canvas>
 <div id="name"><span>YO AGAMI</span></div>
-<button id="skip">skip</button>
+<button id="skip">skip</button><button id="replay" style="position:fixed;z-index:61;bottom:22px;left:26px;font:inherit;font-size:13px;letter-spacing:.2em;color:#cfcdc6;background:#111;border:0;padding:4px 8px;cursor:pointer;display:none;text-transform:uppercase" onclick="location.reload()">replay intro</button>
 <main id="table" aria-label="Yo Agami"></main>
 <div id="sheet" role="dialog" aria-modal="true"><button class="x" onclick="closeSheet()">close</button><div id="sheetBody"></div></div>
 <audio id="aud" preload="auto"></audio>
@@ -124,7 +124,7 @@ const LAYM=[['map',20,6,40,-6],['film',76,4,40,4],['polaroid',82,15,22,8],['phot
 function buildTable(){const T=$('#table');T.innerHTML='';const mob=innerWidth<=720;T.style.height=mob?'190vh':'';document.body.classList.toggle('table-open',mob);(mob?LAYM:LAY).forEach(([n,x,y,w,r,door])=>{
   const d=document.createElement(door?'button':'div');d.className='obj'+(door?' door':'');d.style.cssText=`left:${x}%;top:${y}%;width:${w}vw;--r:${r}deg;background:none;border:0;padding:0`;
   d.innerHTML=`<img src="o/${n}.webp" alt="${door||''}">`+(door?`<i>${door}</i>`:'');if(door)d.onclick=()=>openDoor(door);T.appendChild(d)})}
-function openTable(){buildTable();$('#table').classList.add('on');$('#intro').style.display='none'}
+function openTable(){$('#replay').style.display='block';buildTable();$('#table').classList.add('on');$('#intro').style.display='none'}
 addEventListener('resize',()=>{if($('#table').classList.contains('on'))buildTable()});
 /* ---------- doors ---------- */
 function markNow(){document.querySelectorAll('#sheet li').forEach((li,i)=>li.classList.toggle('now',i===cur&&!aud.paused))}
@@ -141,7 +141,7 @@ function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id=
 function closeSheet(){$('#sheet').classList.remove('on')}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 /* returning visitors go straight to the table */
-try{if(localStorage.getItem('yo_seen')){$('#start').style.display='none';openTable()}}catch(e){}
+try{localStorage.removeItem('yo_seen')}catch(e){}
 </script>
 </body>
 </html>
