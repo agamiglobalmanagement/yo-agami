@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Yo Agami</title>
+<style>
+:root{--ink:#111;--paper:#ecebe6;--dim:#cfcdc6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0b0b;color:var(--paper);font-family:"Courier New",ui-monospace,monospace;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body.table-open{overflow:auto}
+#grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:screen;animation:g .4s steps(4) infinite;background-size:180px 180px}
+@keyframes g{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.scan{position:fixed;inset:0;pointer-events:none;z-index:49;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:48;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75))}
+.osd{position:fixed;z-index:60;font-size:clamp(13px,1.6vw,20px);letter-spacing:.12em;color:#f2f1ea;text-shadow:0 0 6px rgba(255,255,255,.35),2px 2px 0 #000;pointer-events:none;text-transform:uppercase}
+#osdL{top:22px;left:26px}#osdR{bottom:22px;right:26px;text-align:right}
+#osdL b{font-weight:normal;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+/* start */
+#start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#start span{font-size:clamp(18px,2.4vw,28px);letter-spacing:.3em;animation:bl 1.2s steps(1) infinite}
+/* intro */
+#intro{position:fixed;inset:0;z-index:30;perspective:900px;perspective-origin:50% 50%;overflow:hidden;display:none}
+#world{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+#world img{position:absolute;filter:drop-shadow(0 0 14px rgba(0,0,0,.6));will-change:transform,opacity}
+#name{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#name span{font-size:clamp(14px,1.8vw,22px);letter-spacing:.7em;padding-left:.7em}
+#skip{position:fixed;z-index:61;bottom:22px;left:26px;font:inherit;font-size:13px;letter-spacing:.2em;color:var(--dim);background:none;border:0;cursor:pointer;display:none;text-transform:uppercase}
+/* table */
+#table{position:fixed;inset:0;z-index:10;opacity:0;transition:opacity 1.6s;pointer-events:none;background:#5c5c5a url(o/surface.jpg) center/600px}
+#table.on{opacity:1;pointer-events:auto}
+#table .obj{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s;filter:drop-shadow(0 10px 12px rgba(0,0,0,.55))}
+#table .obj img{display:block;width:100%;height:auto;pointer-events:none}
+#table .door{cursor:pointer}
+#table .door:hover,#table .door:focus-visible{transform:translate(-50%,-54%) rotate(calc(var(--r) * .4)) scale(1.04);filter:drop-shadow(0 22px 18px rgba(0,0,0,.6));outline:none}
+#table .door i{position:absolute;left:50%;bottom:-30px;background:#111;padding:4px 8px;transform:translateX(-50%) rotate(calc(var(--r) * -1));font-style:normal;font-size:12px;letter-spacing:.25em;color:var(--dim);opacity:0;transition:opacity .3s;white-space:nowrap;text-transform:uppercase}
+#table .door:hover i,#table .door:focus-visible i{opacity:1}
+/* sheet */
+#sheet{position:fixed;z-index:70;left:50%;top:50%;width:min(560px,92vw);max-height:86vh;overflow:auto;transform:translate(-50%,120vh) rotate(-1.2deg);transition:transform .55s cubic-bezier(.2,.8,.2,1);background:var(--paper);color:var(--ink);padding:34px 34px 30px;box-shadow:0 30px 60px rgba(0,0,0,.7)}
+#sheet.on{transform:translate(-50%,-50%) rotate(-1.2deg)}
+#sheet::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("o/receipt.webp") 0 0/0 0,repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 140px);mix-blend-mode:multiply}
+#sheet h2{font-size:13px;letter-spacing:.3em;font-weight:bold;margin-bottom:22px;text-transform:uppercase}
+#sheet .x{position:absolute;top:14px;right:18px;font:inherit;font-size:13px;letter-spacing:.2em;background:none;border:0;cursor:pointer;color:var(--ink)}
+#sheet .cover{display:flex;gap:18px;align-items:flex-start;margin-bottom:22px}
+#sheet .cover img{width:130px;height:130px;object-fit:cover;filter:grayscale(1) contrast(1.6) brightness(1.05)}
+#sheet .cover p{font-size:14px;line-height:1.6}
+#sheet ol{list-style:none;border-top:1px dashed #999}
+#sheet li{display:flex;justify-content:space-between;padding:10px 2px;border-bottom:1px dashed #999;font-size:15px;cursor:pointer}
+#sheet li:hover,#sheet li.now{background:#111;color:var(--paper)}
+#sheet a{color:var(--ink)}
+#sheet .links a{display:block;font-size:17px;padding:12px 0;border-bottom:1px dashed #999;text-decoration:none;letter-spacing:.08em}
+#sheet .links a:hover{background:#111;color:var(--paper);padding-left:8px}
+#sheet .foot{margin-top:18px;font-size:12px;color:#555;letter-spacing:.1em}
+#snd{position:fixed;z-index:61;top:22px;right:26px;font:inherit;font-size:13px;letter-spacing:.2em;color:var(--dim);background:none;border:0;cursor:pointer;display:none;text-transform:uppercase}
+@media (max-width:720px){#table .door i{opacity:1}#osdR{bottom:16px;right:16px}#osdL{top:16px;left:16px}#snd{top:16px;right:16px}}
+@media (prefers-reduced-motion:reduce){#grain{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="grain" aria-hidden="true"></canvas><div class="scan"></div><div class="vig"></div>
+<div class="osd" id="osdL"><b>&#9654;</b> PLAY</div>
+<div class="osd" id="osdR"></div>
+<button id="snd">sound off</button>
+<div id="start" role="button" tabindex="0" aria-label="Play"><span>&#9654; play</span></div>
+<div id="intro" aria-hidden="true"><div id="world"></div></div>
+<div id="name"><span>YO AGAMI</span></div>
+<button id="skip">skip</button>
+<main id="table" aria-label="Yo Agami"></main>
+<div id="sheet" role="dialog" aria-modal="true"><button class="x" onclick="closeSheet()">close</button><div id="sheetBody"></div></div>
+<audio id="aud" preload="auto"></audio>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- film grain ---------- */
+(()=>{const c=$('#grain'),w=256,h=256;c.width=w;c.height=h;const x=c.getContext('2d'),d=x.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);c.style.display='none';const u=c.toDataURL();const dv=document.createElement('div');dv.id='grain';dv.style.backgroundImage='url('+u+')';c.replaceWith(dv)})();
+/* ---------- camcorder clock: the visitor's own time ---------- */
+const M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],p=n=>String(n).padStart(2,'0');
+function tick(){const d=new Date();$('#osdR').innerHTML=M[d.getMonth()]+' '+p(d.getDate())+' '+d.getFullYear()+'<br>'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+tick();setInterval(tick,1000);
+/* ---------- audio ---------- */
+const aud=$('#aud'),TR=[['Hot Wax','01-hot-wax'],['VCR','02-vcr'],['Club Soda','03-club-soda'],['Stereo 80','04-stereo-80'],['Walkmen','05-walkmen'],['Jet Lag','06-jet-lag'],['Mixdown','07-mixdown'],['Studio B','08-studio-b']];
+let cur=3;
+function play(i,from){cur=i;aud.src='../music/'+TR[i][1]+'.mp3';if(from)aud.currentTime=from;aud.volume=1;aud.play().catch(()=>{});$('#snd').style.display='block';$('#snd').textContent='sound off';markNow()}
+aud.addEventListener('ended',()=>play((cur+1)%TR.length));
+$('#snd').onclick=()=>{if(aud.paused){aud.play();$('#snd').textContent='sound off'}else{aud.pause();$('#snd').textContent='sound on'}};
+/* ---------- intro: fly through the objects ---------- */
+const OB0=['key','receipt','ticket','lighter','band','photo','coin','phone','matches','cassette','vhs'];const OB=[];for(let i=0;i<34;i++)OB.push(OB0[(i*7)%OB0.length]);
+const world=$('#world'),items=[];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+OB.forEach((n,i)=>{const im=new Image();im.src='o/'+n+'.webp';im.alt='';const a=rnd()*Math.PI*2,r=160+rnd()*520,z=-400-i*330;
+  const it={el:im,x:Math.cos(a)*r*1.5,y:Math.sin(a)*r,z,rz:(rnd()-.5)*70,ry:(rnd()-.5)*40,w:200+rnd()*160};im.style.width=it.w+'px';im.style.marginLeft=-it.w/2+'px';im.style.marginTop=-it.w/2+'px';world.appendChild(im);items.push(it)});
+const DUR=11000,DEPTH=-OB.length*330-200;
+let t0=0,raf=0,done=false;
+function frame(now){const u=Math.min(1,(now-t0)/DUR),e=u<.1?u*u*5:(u>.9?1-(1-u)*(1-u)*5:u-.05)/.9; const cam=-e*DEPTH*1.0;
+  const sway=Math.sin(now/900)*1.2;
+  for(const it of items){const zz=it.z+cam;it.el.style.transform=`translate3d(${it.x}px,${it.y}px,${zz}px) rotateZ(${it.rz+sway}deg) rotateY(${it.ry}deg)`;
+    it.el.style.opacity=zz>700?0:zz>350?(700-zz)/350:zz<-6000?0:zz<-4500?(zz+6000)/1500:1}
+  if(u<1)raf=requestAnimationFrame(frame);else toName()}
+function startIntro(){$('#start').style.display='none';$('#intro').style.display='block';$('#skip').style.display='block';play(3,62);aud.volume=0;let v=0;const f=setInterval(()=>{v=Math.min(1,v+.05);aud.volume=v;if(v>=1)clearInterval(f)},90);t0=performance.now();raf=requestAnimationFrame(frame)}
+function toName(){if(done)return;done=true;cancelAnimationFrame(raf);$('#skip').style.display='none';$('#intro').style.transition='opacity .8s';$('#intro').style.opacity=0;
+  setTimeout(()=>{$('#name').style.opacity=1},500);setTimeout(()=>{$('#name').style.opacity=0},2600);setTimeout(openTable,3300);try{localStorage.setItem('yo_seen','1')}catch(e){}}
+$('#start').onclick=startIntro;$('#start').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')startIntro()};
+$('#skip').onclick=()=>{done=false;toName()};
+/* ---------- the table ---------- */
+const LAY=[ // name, x%, y%, width vw (desktop), rot, door
+ ['receipt',12,30,11,-8],['photo',30,26,17,6],['matches',87,22,9,12],['coin',74,74,8,0],['band',58,88,17,-4],['lighter',8,78,5.5,18],['ticket',88,58,15,-14],['vhs',46,76,17,3],
+ ['cassette',52,44,22,-5,'music'],['phone',72,36,10,9,'socials'],['key',24,68,15,-22,'yo os']];
+const LAYM=[['photo',22,12,36,-6],['matches',84,10,18,10],['cassette',50,33,70,-4,'music'],['receipt',86,52,22,8],['phone',27,60,28,-7,'socials'],
+ ['coin',64,56,16,0],['key',58,77,44,-16,'yo os'],['ticket',22,90,40,6],['band',80,93,36,-5],['lighter',8,40,9,18]];
+function buildTable(){const T=$('#table');T.innerHTML='';const mob=innerWidth<=720;(mob?LAYM:LAY).forEach(([n,x,y,w,r,door])=>{
+  const d=document.createElement(door?'button':'div');d.className='obj'+(door?' door':'');d.style.cssText=`left:${x}%;top:${y}%;width:${w}vw;--r:${r}deg;background:none;border:0;padding:0`;
+  d.innerHTML=`<img src="o/${n}.webp" alt="${door||''}">`+(door?`<i>${door}</i>`:'');if(door)d.onclick=()=>openDoor(door);T.appendChild(d)})}
+function openTable(){buildTable();$('#table').classList.add('on');$('#intro').style.display='none'}
+addEventListener('resize',()=>{if($('#table').classList.contains('on'))buildTable()});
+/* ---------- doors ---------- */
+function markNow(){document.querySelectorAll('#sheet li').forEach((li,i)=>li.classList.toggle('now',i===cur&&!aud.paused))}
+function openDoor(d){if(d==='yo os'){location.href='../';return}
+  let h='';
+  if(d==='music'){h=`<h2>side A</h2><div class="cover"><img src="../stereo80.jpg" alt="Stereo 80 cover"><p><b>STEREO 80</b><br>8 tracks<br>2026</p></div><ol>`+TR.map((t,i)=>`<li data-i="${i}"><span>${p(i+1)} ${t[0]}</span><span>&#9654;</span></li>`).join('')+`</ol><p class="foot"><a href="https://open.spotify.com/album/3O2k2OAfbMbZL09Cazenkr" target="_blank" rel="noopener">spotify</a></p>`}
+  if(d==='socials'){h=`<h2>missed call (1)</h2><div class="links"><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">instagram</a><a href="https://www.tiktok.com/@itsyoagami" target="_blank" rel="noopener">tiktok</a><a href="https://www.youtube.com/@itsyoagami" target="_blank" rel="noopener">youtube</a><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener">spotify</a></div>`}
+  $('#sheetBody').innerHTML=h;$('#sheet').classList.add('on');
+  document.querySelectorAll('#sheet li').forEach(li=>li.onclick=()=>{play(+li.dataset.i);markNow()});markNow()}
+function closeSheet(){$('#sheet').classList.remove('on')}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+/* returning visitors go straight to the table */
+try{if(localStorage.getItem('yo_seen')){$('#start').style.display='none';openTable()}}catch(e){}
+</script>
+</body>
+</html>
