@@ -22,14 +22,12 @@ body.table-open{overflow:auto}
 #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #start span{font-size:clamp(18px,2.4vw,28px);letter-spacing:.3em;animation:bl 1.2s steps(1) infinite}
 /* intro */
-#intro{position:fixed;inset:0;z-index:30;perspective:900px;perspective-origin:50% 50%;overflow:hidden;display:none}
-#world{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
-#world img{position:absolute;filter:drop-shadow(0 0 14px rgba(0,0,0,.6));will-change:transform,opacity}
+#intro{position:fixed;inset:0;z-index:30;display:none;width:100vw;height:100vh;background:#0b0b0b}
 #name{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1.2s}
 #name span{font-size:clamp(14px,1.8vw,22px);letter-spacing:.7em;padding-left:.7em}
 #skip{position:fixed;z-index:61;bottom:22px;left:26px;font:inherit;font-size:13px;letter-spacing:.2em;color:var(--dim);background:none;border:0;cursor:pointer;display:none;text-transform:uppercase}
 /* table */
-#table{position:fixed;inset:0;z-index:10;opacity:0;transition:opacity 1.6s;pointer-events:none;background:#5c5c5a url(o/surface.jpg) center/600px}
+#table{position:absolute;left:0;top:0;width:100%;height:100vh;z-index:10;opacity:0;transition:opacity 1.6s;pointer-events:none;background:#5c5c5a url(o/surface.jpg) center/600px}
 #table.on{opacity:1;pointer-events:auto}
 #table .obj{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .35s;filter:drop-shadow(0 10px 12px rgba(0,0,0,.55))}
 #table .obj img{display:block;width:100%;height:auto;pointer-events:none}
@@ -39,7 +37,7 @@ body.table-open{overflow:auto}
 #table .door:hover i,#table .door:focus-visible i{opacity:1}
 /* sheet */
 #sheet{position:fixed;z-index:70;left:50%;top:50%;width:min(560px,92vw);max-height:86vh;overflow:auto;transform:translate(-50%,120vh) rotate(-1.2deg);transition:transform .55s cubic-bezier(.2,.8,.2,1);background:var(--paper);color:var(--ink);padding:34px 34px 30px;box-shadow:0 30px 60px rgba(0,0,0,.7)}
-#sheet.on{transform:translate(-50%,-50%) rotate(-1.2deg)}
+#sheet{visibility:hidden}#sheet.on{transform:translate(-50%,-50%) rotate(-1.2deg);visibility:visible}
 #sheet::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("o/receipt.webp") 0 0/0 0,repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 140px);mix-blend-mode:multiply}
 #sheet h2{font-size:13px;letter-spacing:.3em;font-weight:bold;margin-bottom:22px;text-transform:uppercase}
 #sheet .x{position:absolute;top:14px;right:18px;font:inherit;font-size:13px;letter-spacing:.2em;background:none;border:0;cursor:pointer;color:var(--ink)}
@@ -62,9 +60,9 @@ body.table-open{overflow:auto}
 <canvas id="grain" aria-hidden="true"></canvas><div class="scan"></div><div class="vig"></div>
 <div class="osd" id="osdL"><b>&#9654;</b> PLAY</div>
 <div class="osd" id="osdR"></div>
-<button id="snd">sound off</button>
+<button id="snd">sound: on</button>
 <div id="start" role="button" tabindex="0" aria-label="Play"><span>&#9654; play</span></div>
-<div id="intro" aria-hidden="true"><div id="world"></div></div>
+<canvas id="intro" aria-hidden="true"></canvas>
 <div id="name"><span>YO AGAMI</span></div>
 <button id="skip">skip</button>
 <main id="table" aria-label="Yo Agami"></main>
@@ -81,34 +79,49 @@ tick();setInterval(tick,1000);
 /* ---------- audio ---------- */
 const aud=$('#aud'),TR=[['Hot Wax','01-hot-wax'],['VCR','02-vcr'],['Club Soda','03-club-soda'],['Stereo 80','04-stereo-80'],['Walkmen','05-walkmen'],['Jet Lag','06-jet-lag'],['Mixdown','07-mixdown'],['Studio B','08-studio-b']];
 let cur=3;
-function play(i,from){cur=i;aud.src='../music/'+TR[i][1]+'.mp3';if(from)aud.currentTime=from;aud.volume=1;aud.play().catch(()=>{});$('#snd').style.display='block';$('#snd').textContent='sound off';markNow()}
+function play(i,from){cur=i;aud.src='../music/'+TR[i][1]+'.mp3';if(from)aud.currentTime=from;aud.volume=1;aud.play().catch(()=>{});$('#snd').style.display='block';sndLabel();markNow()}
+function sndLabel(){$('#snd').textContent=aud.paused?'sound: off':'sound: on'}
+aud.addEventListener('play',sndLabel);aud.addEventListener('pause',sndLabel);
 aud.addEventListener('ended',()=>play((cur+1)%TR.length));
-$('#snd').onclick=()=>{if(aud.paused){aud.play();$('#snd').textContent='sound off'}else{aud.pause();$('#snd').textContent='sound on'}};
-/* ---------- intro: fly through the objects ---------- */
-const OB0=['key','receipt','ticket','lighter','band','photo','coin','phone','matches','cassette','vhs'];const OB=[];for(let i=0;i<34;i++)OB.push(OB0[(i*7)%OB0.length]);
-const world=$('#world'),items=[];
+$('#snd').onclick=()=>{if(aud.paused)aud.play();else aud.pause()};
+/* ---------- intro: fly through stacked piles (canvas) ---------- */
+const NAMES=['key','cassette','phone','ticket','lighter','photo','band','receipt','coin','matches','vhs','sunglasses','pills','lottery','mic','vinyl','carkeys','film','notice','map','note','polaroid','headphones','radio','paper','notebook','envelope'];
+const IMG={};NAMES.concat(['wall0','wall1','wall2','wall3','wall4']).forEach(n=>{const im=new Image();im.src='o/'+n+'.webp';IMG[n]=im});
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-OB.forEach((n,i)=>{const im=new Image();im.src='o/'+n+'.webp';im.alt='';const a=rnd()*Math.PI*2,r=160+rnd()*520,z=-400-i*330;
-  const it={el:im,x:Math.cos(a)*r*1.5,y:Math.sin(a)*r,z,rz:(rnd()-.5)*70,ry:(rnd()-.5)*40,w:200+rnd()*160};im.style.width=it.w+'px';im.style.marginLeft=-it.w/2+'px';im.style.marginTop=-it.w/2+'px';world.appendChild(im);items.push(it)});
-const DUR=11000,DEPTH=-OB.length*330-200;
-let t0=0,raf=0,done=false;
-function frame(now){const u=Math.min(1,(now-t0)/DUR),e=u<.1?u*u*5:(u>.9?1-(1-u)*(1-u)*5:u-.05)/.9; const cam=-e*DEPTH*1.0;
-  const sway=Math.sin(now/900)*1.2;
-  for(const it of items){const zz=it.z+cam;it.el.style.transform=`translate3d(${it.x}px,${it.y}px,${zz}px) rotateZ(${it.rz+sway}deg) rotateY(${it.ry}deg)`;
-    it.el.style.opacity=zz>700?0:zz>350?(700-zz)/350:zz<-6000?0:zz<-4500?(zz+6000)/1500:1}
-  if(u<1)raf=requestAnimationFrame(frame);else toName()}
-function startIntro(){$('#start').style.display='none';$('#intro').style.display='block';$('#skip').style.display='block';play(3,62);aud.volume=0;let v=0;const f=setInterval(()=>{v=Math.min(1,v+.05);aud.volume=v;if(v>=1)clearInterval(f)},90);t0=performance.now();raf=requestAnimationFrame(frame)}
+const WALLZ=[3,6,9,12,15],ITEMS=[];
+WALLZ.forEach((z,i)=>ITEMS.push({n:'wall'+i,x:0,y:0,z,w:2.4,r:(rnd()-.5)*.25,wall:1}));
+for(let i=0;i<230;i++){const z=1.2+rnd()*14.6;if(WALLZ.some(w=>Math.abs(w-z)<.15))continue;const a=rnd()*6.283,rr=.28+rnd()*.75;
+  ITEMS.push({n:NAMES[(rnd()*NAMES.length)|0],x:Math.cos(a)*rr*1.55,y:Math.sin(a)*rr*.9,z,w:.12+rnd()*.16,r:(rnd()-.5)*2.4})}
+ITEMS.sort((a,b)=>b.z-a.z);
+const cv=$('#intro'),cx=cv.getContext('2d');let DPR=1,CW=0,CH=0;
+function size(){DPR=Math.min(2,devicePixelRatio||1);CW=cv.width=innerWidth*DPR;CH=cv.height=innerHeight*DPR}
+const DUR=12500,ZEND=16.2;let t0=0,raf=0,done=false;
+function camZ(u){const a=.12;let e=u<a?.5*u*u/a:u>1-a?(1-a)-.5*(1-u)*(1-u)/a:u-a/2;return e/(1-a)*ZEND}
+function draw(now){const u=Math.min(1,(now-t0)/DUR),cz=camZ(u),S=Math.max(CW,CH*16/9)*.62;
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0b0b0b';cx.fillRect(0,0,CW,CH);
+  cx.translate(CW/2,CH/2);cx.rotate(Math.sin(now/1300)*.035);
+  for(const it of ITEMS){const d=it.z-cz;if(d<.08||d>9)continue;const im=IMG[it.n];if(!im.complete||!im.naturalWidth)continue;
+    const k=S/d,w=it.w*k,h=w*im.naturalHeight/im.naturalWidth;if(w>CW*7)continue;
+    let al=d<.45?(d-.08)/.37:1;al*=d>6?Math.max(0,(9-d)/3):1;if(al<=0)continue;
+    cx.globalAlpha=al;cx.save();cx.translate(it.x*k,it.y*k);cx.rotate(it.r);cx.drawImage(im,-w/2,-h/2,w,h);cx.restore()}
+  cx.globalAlpha=1;
+  if(u<1)raf=requestAnimationFrame(draw);else toName()}
+function startIntro(){$('#start').style.display='none';size();$('#intro').style.display='block';$('#skip').style.display='block';play(3,62);aud.volume=0;let v=0;const f=setInterval(()=>{v=Math.min(1,v+.05);aud.volume=v;if(v>=1)clearInterval(f)},90);t0=performance.now();raf=requestAnimationFrame(draw)}
+addEventListener('resize',()=>{if($('#intro').style.display==='block')size()});
 function toName(){if(done)return;done=true;cancelAnimationFrame(raf);$('#skip').style.display='none';$('#intro').style.transition='opacity .8s';$('#intro').style.opacity=0;
   setTimeout(()=>{$('#name').style.opacity=1},500);setTimeout(()=>{$('#name').style.opacity=0},2600);setTimeout(openTable,3300);try{localStorage.setItem('yo_seen','1')}catch(e){}}
 $('#start').onclick=startIntro;$('#start').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')startIntro()};
 $('#skip').onclick=()=>{done=false;toName()};
 /* ---------- the table ---------- */
-const LAY=[ // name, x%, y%, width vw (desktop), rot, door
- ['receipt',12,30,11,-8],['photo',30,26,17,6],['matches',87,22,9,12],['coin',74,74,8,0],['band',58,88,17,-4],['lighter',8,78,5.5,18],['ticket',88,58,15,-14],['vhs',46,76,17,3],
- ['cassette',52,44,22,-5,'music'],['phone',72,36,10,9,'socials'],['key',24,68,15,-22,'yo os']];
-const LAYM=[['photo',22,12,36,-6],['matches',84,10,18,10],['cassette',50,33,70,-4,'music'],['receipt',86,52,22,8],['phone',27,60,28,-7,'socials'],
- ['coin',64,56,16,0],['key',58,77,44,-16,'yo os'],['ticket',22,90,40,6],['band',80,93,36,-5],['lighter',8,40,9,18]];
-function buildTable(){const T=$('#table');T.innerHTML='';const mob=innerWidth<=720;(mob?LAYM:LAY).forEach(([n,x,y,w,r,door])=>{
+const LAY=[ // name, x%, y%, width vw, rot, door
+ ['map',16,22,16,-6],['notice',90,72,10,7],['paper',36,84,12,-9],['film',62,9,15,4],['vinyl',92,20,11,0],['lottery',8,52,11,9],['pills',20,86,5,-14],['sunglasses',78,88,10,10],
+ ['receipt',30,40,8,-8],['photo',47,24,12,6],['matches',73,58,6,12],['coin',58,88,5,0],['band',82,40,12,-4],['lighter',4,78,4,18],['ticket',88,90,10,-14],['note',66,30,11,-5],
+ ['polaroid',8,24,8,8],['headphones',43,62,9,-12],['notebook',97,48,9,4],['carkeys',57,73,10,20],
+ ['cassette',30,62,16,-5,'music'],['phone',73,32,7,9,'socials'],['key',19,74,11,-22,'yo os'],['vhs',51,46,13,3,'videos'],['envelope',80,63,11,-8,'contact'],['radio',61,58,12,5,'radio']];
+const LAYM=[['map',20,6,40,-6],['film',76,4,40,4],['polaroid',82,15,22,8],['photo',30,19,34,6],['note',72,27,34,-5],['receipt',12,34,20,-8],['notice',88,42,24,7],
+ ['lottery',20,52,30,9],['paper',80,66,30,-9],['band',30,77,44,-4],['sunglasses',74,82,30,10],['pills',8,88,12,-14],['coin',56,92,14,0],['ticket',30,97,40,6],['matches',90,94,16,12],
+ ['cassette',50,13,52,-4,'music'],['phone',42,34,20,-7,'socials'],['vhs',56,46,40,4,'videos'],['radio',50,59,40,-3,'radio'],['envelope',30,66,32,8,'contact'],['key',62,73,36,-16,'yo os']];
+function buildTable(){const T=$('#table');T.innerHTML='';const mob=innerWidth<=720;T.style.height=mob?'190vh':'';document.body.classList.toggle('table-open',mob);(mob?LAYM:LAY).forEach(([n,x,y,w,r,door])=>{
   const d=document.createElement(door?'button':'div');d.className='obj'+(door?' door':'');d.style.cssText=`left:${x}%;top:${y}%;width:${w}vw;--r:${r}deg;background:none;border:0;padding:0`;
   d.innerHTML=`<img src="o/${n}.webp" alt="${door||''}">`+(door?`<i>${door}</i>`:'');if(door)d.onclick=()=>openDoor(door);T.appendChild(d)})}
 function openTable(){buildTable();$('#table').classList.add('on');$('#intro').style.display='none'}
@@ -116,11 +129,15 @@ addEventListener('resize',()=>{if($('#table').classList.contains('on'))buildTabl
 /* ---------- doors ---------- */
 function markNow(){document.querySelectorAll('#sheet li').forEach((li,i)=>li.classList.toggle('now',i===cur&&!aud.paused))}
 function openDoor(d){if(d==='yo os'){location.href='../';return}
+  if(d==='radio'){if(aud.paused||!aud.src)play((cur+1)%TR.length);else play((cur+1)%TR.length);toast(TR[cur][0]);return}
+  if(d==='contact'){location.href='https://ig.me/m/itsyoagami';return}
   let h='';
   if(d==='music'){h=`<h2>side A</h2><div class="cover"><img src="../stereo80.jpg" alt="Stereo 80 cover"><p><b>STEREO 80</b><br>8 tracks<br>2026</p></div><ol>`+TR.map((t,i)=>`<li data-i="${i}"><span>${p(i+1)} ${t[0]}</span><span>&#9654;</span></li>`).join('')+`</ol><p class="foot"><a href="https://open.spotify.com/album/3O2k2OAfbMbZL09Cazenkr" target="_blank" rel="noopener">spotify</a></p>`}
   if(d==='socials'){h=`<h2>missed call (1)</h2><div class="links"><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">instagram</a><a href="https://www.tiktok.com/@itsyoagami" target="_blank" rel="noopener">tiktok</a><a href="https://www.youtube.com/@itsyoagami" target="_blank" rel="noopener">youtube</a><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener">spotify</a></div>`}
+  if(d==='videos'){h=`<h2>tape 2</h2><div class="links"><a href="https://www.youtube.com/@itsyoagami" target="_blank" rel="noopener">youtube</a><a href="https://www.tiktok.com/@itsyoagami" target="_blank" rel="noopener">tiktok</a></div>`}
   $('#sheetBody').innerHTML=h;$('#sheet').classList.add('on');
   document.querySelectorAll('#sheet li').forEach(li=>li.onclick=()=>{play(+li.dataset.i);markNow()});markNow()}
+function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.className='osd';e.style.cssText='left:50%;bottom:22px;transform:translateX(-50%);transition:opacity .6s';document.body.appendChild(e)}e.textContent='\u25B6 '+t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2600)}
 function closeSheet(){$('#sheet').classList.remove('on')}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 /* returning visitors go straight to the table */
