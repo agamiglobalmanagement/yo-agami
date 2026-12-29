@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /next/
+Disallow: /park/
 
 Sitemap: https://agmteam.com/sitemap.xml
