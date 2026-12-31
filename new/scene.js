@@ -91,6 +91,24 @@ fetch('name3d.json').then(r => r.json()).then(data => {
   t0 = performance.now();
 });
 
+/* ---- stage lights: slow beams from the rig above ---- */
+const beamMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { col: { value: new THREE.Color(c) }, op: { value: 0.12 } },
+  vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+  fragmentShader: 'uniform vec3 col;uniform float op;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float a=pow(vUv.y,1.7)*pow(abs(dot(vN,vV)),2.2);gl_FragColor=vec4(col*a*op,1.);}' });
+const beams = [];
+{
+  const geo = new THREE.ConeGeometry(2.6, 24, 40, 1, true); geo.translate(0, -12, 0); // apex at the light
+  const rig = [[-9, 0xffffff, 0.0], [-4.5, 0xc4101e, 1.3], [0, 0xffffff, 2.6], [4.5, 0xc4101e, 3.9], [9, 0xffffff, 5.2]];
+  rig.forEach(([x, c, ph]) => { const m = new THREE.Mesh(geo, beamMat(c)); m.position.set(x, 10, -9); m.userData = { ph, c: new THREE.Color(c), x }; scene.add(m); beams.push(m); });
+}
+/* haze: fine dust floating in the beams */
+const DUST = MOB ? 260 : 520, dustG = new THREE.BufferGeometry(), dustP = new Float32Array(DUST * 3);
+for (let i = 0; i < DUST; i++) { dustP[i * 3] = (rnd() - .5) * 26; dustP[i * 3 + 1] = (rnd() - .5) * 16; dustP[i * 3 + 2] = -12 + rnd() * 16; }
+dustG.setAttribute('position', new THREE.BufferAttribute(dustP, 3));
+const dust = new THREE.Points(dustG, new THREE.PointsMaterial({ size: 0.035, color: 0xcfd0d6, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(dust);
+
 /* ---- post ---- */
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -123,7 +141,7 @@ function layoutName() {
   letters.forEach((L, i) => {
     if (stacked) { const ww = L.word ? stackW : w0W; L.home.set(L.wx - ww / 2, L.cy - 0.36 + (L.word ? -0.62 : 0.62), 0); }
     else { L.home.set((L.word ? wordStart : 0) + L.wx - wideW / 2, L.cy - 0.36, 0); }
-    L.scatter.set((rnd() - .5) * 2, (rnd() - .5) * 2, 0).add(new THREE.Vector3(L.home.x * 1.8, L.home.y * 2.5 + (i % 2 ? 1.6 : -1.6), 15 + rnd() * 4));
+    const side = L.home.x < 0 ? -1 : 1; L.scatter.set(side * (9 + rnd() * 5) + L.home.x * 2, L.home.y * 3 + (i % 2 ? 3 : -3) * (0.6 + rnd()), 3 + rnd() * 3);
   });
   nameW = stacked ? stackW : wideW;
 }
@@ -142,7 +160,7 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
-  stage += (stageT - stage) * Math.min(1, dt * (REDUCED ? 20 : 4.5));
+  stage += (stageT - stage) * Math.min(1, dt * (REDUCED ? 20 : 2.4));
   px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
   const s = stage;
 
@@ -188,6 +206,14 @@ function frame(now) {
       if (c.fill) { const f = 0.35 + 0.25 * Math.sin(T * 1.2); c.fill.scale.y = f; c.fill.position.y = -0.5 + f / 2; }
     });
   }
+
+  // beams sweep slowly; redder in the studio, calmer while you read
+  const red = sm(0.5, 1.0, s) * (1 - sm(1.6, 2.1, s));
+  beams.forEach((b, i) => { const u = b.userData;
+    b.rotation.z = Math.sin(T * 0.23 + u.ph) * 0.42 + px * 0.08; b.rotation.x = 0.18 + Math.cos(T * 0.19 + u.ph) * 0.12;
+    b.material.uniforms.col.value.copy(u.c).lerp(new THREE.Color(0xc4101e), red * 0.7);
+    b.material.uniforms.op.value = (0.09 + 0.05 * Math.sin(T * 0.7 + u.ph)) * (s < 0.4 ? 1 : 0.75); });
+  dust.rotation.y = T * 0.01; dust.position.y = Math.sin(T * 0.1) * 0.3;
 
   bloom.strength = 0.28 + up * 0.12;
   composer.render();
