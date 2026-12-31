@@ -29,7 +29,7 @@ camera.position.set(0, 0, 14);
   const env = new THREE.Scene();
   env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x050405, side: THREE.BackSide })));
   const strip = (w, h, c, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); env.add(m); };
-  strip(24, 3, new THREE.Color(9, 9, 9.4), 0, 9, -2, 0, Math.PI / 2);           // big top softbox
+  strip(24, 3, new THREE.Color(7, 7, 7.3), 0, 9, -2, 0, Math.PI / 2);           // big top softbox
   strip(2, 18, new THREE.Color(6, 6, 6.3), -11, 0, 2, Math.PI / 2);              // left strip
   strip(2, 18, new THREE.Color(4.5, 4.5, 4.8), 11, 1, -3, -Math.PI / 2);         // right strip
   strip(26, 12, new THREE.Color(0.9, 0.9, 0.95), 0, 2, 14, Math.PI);             // soft fill behind camera
@@ -91,16 +91,35 @@ fetch('name3d.json').then(r => r.json()).then(data => {
   t0 = performance.now();
 });
 
-/* ---- stage lights: slow beams from the rig above ---- */
+/* ---- stage lights: soft volumetric beams in haze, fixtures glowing at the top ---- */
 const beamMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  uniforms: { col: { value: new THREE.Color(c) }, op: { value: 0.12 } },
-  vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-  fragmentShader: 'uniform vec3 col;uniform float op;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float a=pow(vUv.y,1.7)*pow(abs(dot(vN,vV)),2.2);gl_FragColor=vec4(col*a*op,1.);}' });
+  uniforms: { col: { value: new THREE.Color(c) }, op: { value: 0 }, t: { value: 0 } },
+  vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+  fragmentShader: `uniform vec3 col;uniform float op,t;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+  float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+  float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  void main(){
+    float along=vUv.y;                                   // 1 at the fixture, 0 at the far end
+    float fall=pow(along,2.4)*smoothstep(0.,.35,along);  // bright near the light, gone before the end
+    float edge=pow(abs(dot(vN,vV)),3.2);                 // soft sides, no hard outline
+    vec3 q=vW*.32+vec3(0.,-t*.12,t*.05);
+    float haze=.45+.55*(n(q)*.6+n(q*2.3+7.)*.4);          // light catching drifting smoke
+    gl_FragColor=vec4(col*fall*edge*haze*op,1.);}` });
+function flareTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.12, 'rgba(255,255,255,.75)'); gr.addColorStop(.35, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
 const beams = [];
 {
-  const geo = new THREE.ConeGeometry(2.6, 24, 40, 1, true); geo.translate(0, -12, 0); // apex at the light
-  const rig = [[-9, 0xffffff, 0.0], [-4.5, 0xc4101e, 1.3], [0, 0xffffff, 2.6], [4.5, 0xc4101e, 3.9], [9, 0xffffff, 5.2]];
-  rig.forEach(([x, c, ph]) => { const m = new THREE.Mesh(geo, beamMat(c)); m.position.set(x, 10, -9); m.userData = { ph, c: new THREE.Color(c), x }; scene.add(m); beams.push(m); });
+  const geo = new THREE.ConeGeometry(3.4, 26, 48, 1, true); geo.translate(0, -13, 0); // apex at the fixture
+  const ft = flareTex();
+  const rig = [[-8.5, 0xfff4ec, 0.0], [-3, 0xd0101f, 1.7], [3, 0xfff4ec, 3.1], [8.5, 0xd0101f, 4.6]];
+  rig.forEach(([x, c, ph], i) => {
+    const m = new THREE.Mesh(geo, beamMat(c)); m.position.set(x, 9.5, -10); scene.add(m);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, color: new THREE.Color(c).multiplyScalar(1.6), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    f.position.set(x, 9.5, -10); f.scale.setScalar(1.1); scene.add(f);
+    m.userData = { ph, c: new THREE.Color(c), x, f, on: 0.35 + i * 0.45 };
+    beams.push(m);
+  });
 }
 /* haze: fine dust floating in the beams */
 const DUST = MOB ? 260 : 520, dustG = new THREE.BufferGeometry(), dustP = new Float32Array(DUST * 3);
@@ -126,7 +145,7 @@ function readStage() {
     if (mid >= top && mid < next) { s = i + (next === Infinity ? 0 : (mid - top) / (next - top)); break; }
   }
   stageT = s;
-  document.getElementById('tb').classList.toggle('on', s > 0.35);
+  document.getElementById('tb').classList.toggle('on', s > 1.35);
 }
 addEventListener('scroll', readStage, { passive: true }); readStage();
 
@@ -165,17 +184,17 @@ function frame(now) {
   const s = stage;
 
   // light moves across the chrome slowly; scrolling turns it faster
-  scene.environmentRotation.set(0.15 + py * 0.08, T * 0.12 + s * 1.3 + px * 0.25, 0);
+  scene.environmentRotation.set(0.15 + py * 0.08, T * 0.12 + s * 0.6 + px * 0.25, 0);
   keyL.position.set(Math.sin(T * 0.6) * 6, -2 + Math.cos(T * 0.4) * 1.5, 6);
 
   // the name: arrive, hold, break apart into the camera, drift as a cloud, come back together at the end
   if (letters.length) {
     const sc = fitScale(), intro = t0 ? (now - t0) / 1000 : 0;
-    const scat = sm(0.05, 0.75, s), cloudK = sm(0.6, 1.35, s), back = sm(3.35, 4.0, s);
+    const scat = sm(1.05, 1.75, s), cloudK = sm(1.6, 2.35, s), back = sm(4.35, 5.0, s);
     letters.forEach((L, i) => {
       const a = REDUCED ? 1 : sm(L.delay, L.delay + 1.6, intro);
       // home (with a slow breathing float)
-      _v.copy(L.home).multiplyScalar(sc); _v.y += Math.sin(T * 0.9 + i) * 0.04 * sc;
+      _v.copy(L.home).multiplyScalar(sc); _v.y += Math.sin(T * 0.9 + i) * 0.04 * sc + sm(0.1, 1.0, s) * (1 - sm(1.05, 1.5, s)) * sc * (stacked ? 1.1 : 0.55);
       // fly in from the dark
       _v2.copy(L.flyIn); _v.lerpVectors(_v2, _v, a);
       // scatter past the camera
@@ -194,7 +213,7 @@ function frame(now) {
   }
 
   // studio columns rise for the AgamiPark part
-  const up = sm(0.45, 1.0, s) * (1 - sm(1.45, 1.95, s));
+  const up = sm(1.45, 2.0, s) * (1 - sm(2.45, 2.95, s));
   cols.visible = up > 0.001;
   if (cols.visible) {
     const wide = camera.aspect > 1;
@@ -207,12 +226,15 @@ function frame(now) {
     });
   }
 
-  // beams sweep slowly; redder in the studio, calmer while you read
-  const red = sm(0.5, 1.0, s) * (1 - sm(1.6, 2.1, s));
+  // beams: switch on one by one at the start (with a short flicker), then sweep slowly; redder in the studio
+  const red = sm(1.5, 2.0, s) * (1 - sm(2.6, 3.1, s));
   beams.forEach((b, i) => { const u = b.userData;
-    b.rotation.z = Math.sin(T * 0.23 + u.ph) * 0.42 + px * 0.08; b.rotation.x = 0.18 + Math.cos(T * 0.19 + u.ph) * 0.12;
-    b.material.uniforms.col.value.copy(u.c).lerp(new THREE.Color(0xc4101e), red * 0.7);
-    b.material.uniforms.op.value = (0.09 + 0.05 * Math.sin(T * 0.7 + u.ph)) * (s < 0.4 ? 1 : 0.75); });
+    let on = REDUCED ? 1 : sm(u.on, u.on + 0.25, T); if (!REDUCED && T > u.on && T < u.on + 0.35) on *= 0.35 + 0.65 * (Math.sin(T * 90 + i) > 0 ? 1 : 0.2);
+    b.rotation.z = Math.sin(T * 0.17 + u.ph) * 0.38 + px * 0.06; b.rotation.x = 0.22 + Math.cos(T * 0.13 + u.ph) * 0.1;
+    b.material.uniforms.t.value = T;
+    b.material.uniforms.col.value.copy(u.c).lerp(new THREE.Color(0xd0101f), red * 0.65);
+    b.material.uniforms.op.value = on * (0.16 + 0.035 * Math.sin(T * 0.6 + u.ph)) * (s < 1.2 ? 1 : 0.7);
+    u.f.material.opacity = on * 0.6; u.f.material.color.copy(b.material.uniforms.col.value).multiplyScalar(1.6); });
   dust.rotation.y = T * 0.01; dust.position.y = Math.sin(T * 0.1) * 0.3;
 
   bloom.strength = 0.28 + up * 0.12;

@@ -36,8 +36,12 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 /* scenes: text rides over the 3D */
 main{position:relative;z-index:2}
 .scene{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:18vh var(--pad)}
-.hero{justify-content:flex-end;padding-bottom:calc(9vh + env(safe-area-inset-bottom))}
-.hero .line{font-size:clamp(18px,1.8vw,24px);color:var(--bone);max-width:30ch}
+.hero{justify-content:flex-end;align-items:center;padding-bottom:calc(5vh + env(safe-area-inset-bottom))}
+.about{justify-content:flex-end;padding-bottom:16vh}
+.about .mid{max-width:16ch}
+.about .small{margin-top:20px}
+.ul{color:var(--bone);border-bottom:1px solid rgba(236,235,232,.45);padding-bottom:2px;transition:border-color .2s}
+.ul:hover{border-color:var(--blood)}
 .cue{margin-top:22px;font-size:13px;color:var(--silver);display:flex;align-items:center;gap:10px}
 .cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--bone),transparent);animation:cue 2.4s ease-in-out infinite}
 @keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
@@ -106,24 +110,28 @@ main{position:relative;z-index:2}
   <section class="scene hero" data-scene="0">
     <h1 class="sr">Yo Agami</h1>
     <div class="fallback" aria-hidden="true">Yo Agami</div>
-    <p class="line" data-split>Underground music producer.</p>
-    <div class="cue rv" style="--d:900ms"><i></i>Scroll</div>
+    <div class="cue rv" style="--d:2600ms"><i></i>Scroll</div>
   </section>
 
-  <section class="scene studio" data-scene="1" aria-label="In the studio">
+  <section class="scene about" data-scene="1" aria-label="About">
+    <p class="mid" data-split>Underground music producer.</p>
+    <p class="small rv" style="--d:450ms"><a class="ul" href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener">Listen on Spotify</a></p>
+  </section>
+
+  <section class="scene studio" data-scene="2" aria-label="In the studio">
     <p class="small rv">In the studio</p>
     <img class="wordmark rv" style="--d:120ms" src="agamipark.webp" alt="AgamiPark" width="1400" height="418">
     <p class="mid" data-split>The next album.</p>
     <p class="small count rv" style="--d:500ms" id="count"></p>
   </section>
 
-  <section class="scene rel" data-scene="2" aria-label="Released">
+  <section class="scene rel" data-scene="3" aria-label="Released">
     <p class="small rv">Out now</p>
     <a href="https://open.spotify.com/album/3O2k2OAfbMbZL09Cazenkr" target="_blank" rel="noopener"><span class="big" data-split>Stereo 80</span><p class="small rv" style="--d:300ms">Album, 2026</p></a>
     <a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><span class="big" data-split>Jdyhr</span><p class="small rv" style="--d:300ms">Single, 2026</p></a>
   </section>
 
-  <section class="scene follow" data-scene="3" aria-label="Follow">
+  <section class="scene follow" data-scene="4" aria-label="Follow">
     <ul>
       <li><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><span class="big" data-split>Spotify</span></a></li>
       <li><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener"><span class="big" data-split>Instagram</span><span class="small rv">@itsyoagami</span></a></li>
@@ -132,7 +140,7 @@ main{position:relative;z-index:2}
     </ul>
   </section>
 
-  <section class="scene contact" data-scene="4" aria-label="Contact">
+  <section class="scene contact" data-scene="5" aria-label="Contact">
     <p class="mid" data-split>Bookings, press and collaborations.</p>
     <p class="small rv" style="--d:400ms">Send a message on <a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">Instagram</a>.</p>
   </section>
