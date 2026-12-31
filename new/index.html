@@ -61,10 +61,12 @@ img{display:block;max-width:100%;height:auto}
   animation:drift 22s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(6%,-5%,0) scale(1.08)}}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.name{font-stretch:125%;font-weight:800;font-size:clamp(40px,15.4vw,236px);line-height:.8;letter-spacing:-.04em;margin-left:-.04em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 40px rgba(120,8,22,.5))}
+.name{font-stretch:125%;font-weight:800;font-size:clamp(40px,15.4vw,236px);line-height:.86;letter-spacing:-.04em;margin-left:-.04em;filter:drop-shadow(0 4px 40px rgba(120,8,22,.5))}
+/* each word gets its own chrome, with room below for the g */
+.name span{display:inline-block;padding:.02em .02em .16em 0;margin-bottom:-.16em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (max-width:760px){
-  .name{font-size:24.5vw;line-height:.84}
-  .name span{display:block}
+  .name{font-size:24.5vw;line-height:.9}
+  .name span{display:block;width:max-content}
 }
 .hero .sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px;margin-top:clamp(22px,2.6vw,34px)}
 .hero .sub p{font-size:clamp(17px,1.6vw,21px);color:var(--silver)}
@@ -176,7 +178,6 @@ footer{padding:30px var(--pad) calc(30px + env(safe-area-inset-bottom));color:#6
 
 <footer>
   <span>&copy; 2026 Yo Agami</span>
-  <span>agmteam.com</span>
 </footer>
 
 <script>
