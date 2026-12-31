@@ -39,10 +39,11 @@ camera.position.set(0, 0, 14);
   scene.environment = pm.fromScene(env, 0.02).texture;
 }
 scene.environmentIntensity = 1.0;
+const ENV = scene.environment;
 const keyL = new THREE.PointLight(0xff2a3a, 4, 30, 2); keyL.position.set(-4, -2, 6); scene.add(keyL);
 
 /* ---- chrome ---- */
-const chrome = new THREE.MeshPhysicalMaterial({ color: 0xf2f2f5, metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06 });
+const chrome = new THREE.MeshPhysicalMaterial({ envMap: ENV, color: 0xf2f2f5, metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06 });
 
 /* ---- studio columns: finished songs glow white, the one in progress fills red ---- */
 const cols = new THREE.Group(); scene.add(cols);
@@ -53,12 +54,12 @@ const colMeshes = [];
   for (let i = 0; i < n; i++) {
     const kind = i < S.finished ? 'done' : i < S.finished + S.inProgress ? 'wip' : 'open';
     const g = new THREE.Group(); g.position.x = (i - (n - 1) / 2) * 0.62; cols.add(g);
-    const shell = new THREE.Mesh(geo, kind === 'done' ? new THREE.MeshStandardMaterial({ color: 0x111111, emissive: new THREE.Color(0.95, 0.95, 1.0), roughness: .4 })
+    const shell = new THREE.Mesh(geo, kind === 'done' ? new THREE.MeshPhysicalMaterial({ envMap: ENV, color: 0x0a0a0c, metalness: 0.7, roughness: 0.3, envMapIntensity: 0.18, emissive: new THREE.Color(0.07, 0.07, 0.08), transparent: true, opacity: 0.8 })
       : new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.2, roughness: 0.08, transmission: 0, transparent: true, opacity: kind === 'open' ? 0.28 : 0.45 }));
     g.add(shell);
     let fill = null;
-    if (kind === 'wip') { fill = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x220004, emissive: new THREE.Color(1.6, 0.04, 0.1) })); fill.scale.set(0.8, 1, 0.8); g.add(fill); }
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kind === 'open' ? 0x3a3b40 : 0x9a9ba2, transparent: true, opacity: 0.6 })); g.add(edge);
+    if (kind === 'wip') { fill = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x220004, emissive: new THREE.Color(0.55, 0.012, 0.035) })); fill.scale.set(0.8, 1, 0.8); g.add(fill); }
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kind === 'open' ? 0x2a2b30 : kind === 'wip' ? 0x6a1018 : 0x5a5b62, transparent: true, opacity: 0.5 })); g.add(edge);
     colMeshes.push({ g, shell, fill, edge, kind, h: 3.2, ph: rnd() * 6 });
   }
 }
@@ -151,8 +152,7 @@ addEventListener('scroll', readStage, { passive: true }); readStage();
 
 /* pointer / tilt */
 let px = 0, py = 0, tx = 0, ty = 0;
-addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; });
-addEventListener('deviceorientation', e => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); });
+// the scene stays still: it does not follow the mouse
 
 function layoutName() {
   stacked = camera.aspect < 0.8;
@@ -184,7 +184,7 @@ function frame(now) {
   const s = stage;
 
   // light moves across the chrome slowly; scrolling turns it faster
-  scene.environmentRotation.set(0.15 + py * 0.08, T * 0.12 + s * 0.6 + px * 0.25, 0);
+  scene.environmentRotation.set(0.15, T * 0.12 + s * 0.6, 0); chrome.envMapRotation.copy(scene.environmentRotation);
   keyL.position.set(Math.sin(T * 0.6) * 6, -2 + Math.cos(T * 0.4) * 1.5, 6);
 
   // the name: arrive, hold, break apart into the camera, drift as a cloud, come back together at the end
@@ -209,7 +209,8 @@ function frame(now) {
       L.m.rotation.set(L.spin.x * spinK + py * 0.12, L.spin.y * spinK + px * 0.22, L.spin.z * spinK * 0.5);
       L.m.scale.setScalar(sc * lerp(1, 0.75, cloudK * (1 - back)) * lerp(1, 0.62, back));
     });
-    name.rotation.y = px * 0.12; name.rotation.x = py * 0.06;
+    name.rotation.y = 0; name.rotation.x = 0;
+    chrome.envMapIntensity = lerp(1, 0.3, cloudK * (1 - back));
   }
 
   // studio columns rise for the AgamiPark part
@@ -221,7 +222,7 @@ function frame(now) {
     cols.rotation.y = -0.35 + px * 0.2 + Math.sin(T * 0.3) * 0.05; cols.rotation.x = 0.12;
     colMeshes.forEach((c, i) => {
       const k = sm(i * 0.08, 0.6 + i * 0.08, up), h = c.h * (wide ? 1 : 0.7) * Math.max(0.001, k);
-      c.g.scale.set(1, h, 1); c.g.position.y = h / 2;
+      c.g.scale.set(1, h, 1); c.g.position.y = h / 2 + Math.sin(T * 0.7 + c.ph) * 0.12 * k; c.g.rotation.y = Math.sin(T * 0.25 + c.ph) * 0.25;
       if (c.fill) { const f = 0.35 + 0.25 * Math.sin(T * 1.2); c.fill.scale.y = f; c.fill.position.y = -0.5 + f / 2; }
     });
   }
@@ -237,7 +238,7 @@ function frame(now) {
     u.f.material.opacity = on * 0.6; u.f.material.color.copy(b.material.uniforms.col.value).multiplyScalar(1.6); });
   dust.rotation.y = T * 0.01; dust.position.y = Math.sin(T * 0.1) * 0.3;
 
-  bloom.strength = 0.28 + up * 0.12;
+  bloom.strength = 0.28;
   composer.render();
 }
 requestAnimationFrame(frame);

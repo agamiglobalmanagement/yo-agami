@@ -174,7 +174,7 @@ document.getElementById('count').innerHTML = '<b>' + STUDIO.finished + ' songs f
     var lastT = 0;
     function step(now){
       var dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 1 / 60; lastT = now;
-      cur += (target - cur) * (1 - Math.pow(1 - 0.075, dt * 60));
+      cur += (target - cur) * (1 - Math.pow(1 - 0.045, dt * 60));
       if (Math.abs(target - cur) < 0.4){ cur = target; running = false; lastT = 0; }
       ours = true; scrollTo(0, cur);
       if (running) requestAnimationFrame(step);
