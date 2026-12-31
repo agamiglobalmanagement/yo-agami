@@ -174,11 +174,14 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-let t0 = 0, last = performance.now(), T = 0;
+let t0 = 0, last = performance.now(), T = 0, perf = [], perfDone = false;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  // slower phones: drop sharpness a little so it stays smooth
+  if (!perfDone && T > 3) { perf.push(dt); if (perf.length > 90) { perfDone = true; const avg = perf.reduce((a, b) => a + b) / perf.length;
+    if (avg > 1 / 42) { renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(innerWidth, innerHeight); } } }
   stage += (stageT - stage) * Math.min(1, dt * (REDUCED ? 20 : 2.4));
   px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
   const s = stage;
@@ -190,11 +193,11 @@ function frame(now) {
   // the name: arrive, hold, break apart into the camera, drift as a cloud, come back together at the end
   if (letters.length) {
     const sc = fitScale(), intro = t0 ? (now - t0) / 1000 : 0;
-    const scat = sm(1.05, 1.75, s), cloudK = sm(1.6, 2.35, s), back = sm(4.35, 5.0, s);
+    const scat = sm(0.08, 0.6, s), cloudK = sm(0.5, 1.3, s), back = sm(4.35, 5.0, s);
     letters.forEach((L, i) => {
       const a = REDUCED ? 1 : sm(L.delay, L.delay + 1.6, intro);
       // home (with a slow breathing float)
-      _v.copy(L.home).multiplyScalar(sc); _v.y += Math.sin(T * 0.9 + i) * 0.04 * sc + sm(0.1, 1.0, s) * (1 - sm(1.05, 1.5, s)) * sc * (stacked ? 1.1 : 0.55);
+      _v.copy(L.home).multiplyScalar(sc); _v.y += Math.sin(T * 0.9 + i) * 0.04 * sc;
       // fly in from the dark
       _v2.copy(L.flyIn); _v.lerpVectors(_v2, _v, a);
       // scatter past the camera
@@ -218,10 +221,12 @@ function frame(now) {
   cols.visible = up > 0.001;
   if (cols.visible) {
     const wide = camera.aspect > 1;
-    cols.position.set(wide ? 3.6 : 0, wide ? -1.6 : -5.6, 1);
-    cols.rotation.y = -0.35 + px * 0.2 + Math.sin(T * 0.3) * 0.05; cols.rotation.x = 0.12;
+    const vhc = 2 * (camera.position.z - 1) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), vwc = vhc * camera.aspect;
+    if (wide) { cols.position.set(3.6, -1.6, 1); cols.scale.setScalar(1); }
+    else { const k = Math.min(1, (vwc * 0.72) / 3.4); cols.scale.setScalar(k); cols.position.set(0, -vhc * 0.44, 1); }
+    cols.rotation.y = (wide ? -0.35 : -0.2) + Math.sin(T * 0.3) * 0.05; cols.rotation.x = 0.12;
     colMeshes.forEach((c, i) => {
-      const k = sm(i * 0.08, 0.6 + i * 0.08, up), h = c.h * (wide ? 1 : 0.7) * Math.max(0.001, k);
+      const k = sm(i * 0.08, 0.6 + i * 0.08, up), h = c.h * (wide ? 1 : 0.62) * Math.max(0.001, k);
       c.g.scale.set(1, h, 1); c.g.position.y = h / 2 + Math.sin(T * 0.7 + c.ph) * 0.12 * k; c.g.rotation.y = Math.sin(T * 0.25 + c.ph) * 0.25;
       if (c.fill) { const f = 0.35 + 0.25 * Math.sin(T * 1.2); c.fill.scale.y = f; c.fill.position.y = -0.5 + f / 2; }
     });
