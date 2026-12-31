@@ -71,7 +71,7 @@ const name = new THREE.Group(); scene.add(name);
 fetch('name3d.json').then(r => r.json()).then(data => {
   const font = new FontLoader().parse(data);
   const size = 1, scale = size / data.resolution;
-  const text = 'Yo Agami'; let x = 0, word = 0;
+  const text = 'yo agami'; let x = 0, word = 0;
   const opts = { font, size, depth: 0.28, curveSegments: MOB ? 7 : 10, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.028, bevelSegments: MOB ? 3 : 5 };
   for (const ch of text) {
     const gl = data.glyphs[ch];
@@ -156,9 +156,9 @@ let px = 0, py = 0, tx = 0, ty = 0;
 
 function layoutName() {
   stacked = camera.aspect < 0.8;
-  const w0 = letters.filter(L => L.word === 0), w0W = w0.length ? Math.max(...w0.map(L => L.wx)) + 0.45 : 1;
+  const cen = w => { const xs = letters.filter(L => L.word === w).map(L => L.wx); return (Math.min(...xs) + Math.max(...xs)) / 2; }, c0 = cen(0), c1 = cen(1);
   letters.forEach((L, i) => {
-    if (stacked) { const ww = L.word ? stackW : w0W; L.home.set(L.wx - ww / 2, L.cy - 0.36 + (L.word ? -0.62 : 0.62), 0); }
+    if (stacked) { L.home.set(L.wx - (L.word ? c1 : c0), L.cy - 0.36 + (L.word ? -0.62 : 0.62), 0); }
     else { L.home.set((L.word ? wordStart : 0) + L.wx - wideW / 2, L.cy - 0.36, 0); }
     const side = L.home.x < 0 ? -1 : 1; L.scatter.set(side * (9 + L.r1 * 5) + L.home.x * 2, L.home.y * 3 + (i % 2 ? 3 : -3) * (0.6 + L.r2), 3 + L.r3 * 3);
   });
