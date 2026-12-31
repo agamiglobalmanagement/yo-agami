@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { FontLoader } from './lib/jsm/loaders/FontLoader.js';
+import { TextGeometry } from './lib/jsm/geometries/TextGeometry.js';
+import { EffectComposer } from './lib/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './lib/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './lib/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './lib/jsm/postprocessing/OutputPass.js';
+
+const MOB = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+const lerp = (a, b, t) => a + (b - a) * t;
+let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+const canvas = document.getElementById('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { document.documentElement.classList.add('nogl'); document.getElementById('tb').classList.add('on'); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MOB ? 1.6 : 1.75));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(MOB ? 42 : 34, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 0, 14);
+
+/* ---- a dark studio for the chrome to reflect: soft white strips and one deep red wall ---- */
+{
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x050405, side: THREE.BackSide })));
+  const strip = (w, h, c, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); env.add(m); };
+  strip(24, 3, new THREE.Color(9, 9, 9.4), 0, 9, -2, 0, Math.PI / 2);           // big top softbox
+  strip(2, 18, new THREE.Color(6, 6, 6.3), -11, 0, 2, Math.PI / 2);              // left strip
+  strip(2, 18, new THREE.Color(4.5, 4.5, 4.8), 11, 1, -3, -Math.PI / 2);         // right strip
+  strip(26, 12, new THREE.Color(0.9, 0.9, 0.95), 0, 2, 14, Math.PI);             // soft fill behind camera
+  strip(5, 6, new THREE.Color(2.2, 0.05, 0.12), 9, -5, 12, Math.PI);             // small red accent
+  strip(30, 1.2, new THREE.Color(1.1, 0.03, 0.08), 0, -9, 0, 0, -Math.PI / 2);   // thin red floor glow
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(env, 0.02).texture;
+}
+scene.environmentIntensity = 1.0;
+const keyL = new THREE.PointLight(0xff2a3a, 4, 30, 2); keyL.position.set(-4, -2, 6); scene.add(keyL);
+
+/* ---- chrome ---- */
+const chrome = new THREE.MeshPhysicalMaterial({ color: 0xf2f2f5, metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06 });
+
+/* ---- studio columns: finished songs glow white, the one in progress fills red ---- */
+const cols = new THREE.Group(); scene.add(cols);
+const S = window.STUDIO || { finished: 3, inProgress: 1, open: 2 };
+const colMeshes = [];
+{
+  const n = S.finished + S.inProgress + S.open, geo = new THREE.BoxGeometry(0.34, 1, 0.34);
+  for (let i = 0; i < n; i++) {
+    const kind = i < S.finished ? 'done' : i < S.finished + S.inProgress ? 'wip' : 'open';
+    const g = new THREE.Group(); g.position.x = (i - (n - 1) / 2) * 0.62; cols.add(g);
+    const shell = new THREE.Mesh(geo, kind === 'done' ? new THREE.MeshStandardMaterial({ color: 0x111111, emissive: new THREE.Color(0.95, 0.95, 1.0), roughness: .4 })
+      : new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.2, roughness: 0.08, transmission: 0, transparent: true, opacity: kind === 'open' ? 0.28 : 0.45 }));
+    g.add(shell);
+    let fill = null;
+    if (kind === 'wip') { fill = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x220004, emissive: new THREE.Color(1.6, 0.04, 0.1) })); fill.scale.set(0.8, 1, 0.8); g.add(fill); }
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kind === 'open' ? 0x3a3b40 : 0x9a9ba2, transparent: true, opacity: 0.6 })); g.add(edge);
+    colMeshes.push({ g, shell, fill, edge, kind, h: 3.2, ph: rnd() * 6 });
+  }
+}
+
+/* ---- the name, as real 3D letters ---- */
+const letters = [];
+let nameW = 1, wordStart = 0, wideW = 1, stackW = 1, stacked = false;
+const name = new THREE.Group(); scene.add(name);
+fetch('name3d.json').then(r => r.json()).then(data => {
+  const font = new FontLoader().parse(data);
+  const size = 1, scale = size / data.resolution;
+  const text = 'Yo Agami'; let x = 0, word = 0;
+  const opts = { font, size, depth: 0.28, curveSegments: MOB ? 7 : 10, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.028, bevelSegments: MOB ? 3 : 5 };
+  for (const ch of text) {
+    const gl = data.glyphs[ch];
+    if (ch === ' ') { x += (data.glyphs['o'].ha * scale) * 0.55; word = 1; wordStart = x; continue; }
+    const geo = new TextGeometry(ch, opts); geo.computeBoundingBox();
+    const bb = geo.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    geo.translate(-cx, -cy, -cz);
+    const m = new THREE.Mesh(geo, chrome); name.add(m);
+    letters.push({ m, word, wx: x + cx - (word ? wordStart : 0), cy, home: new THREE.Vector3(x + cx, cy, 0), spin: new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(5),
+      flyIn: new THREE.Vector3((rnd() - .5) * 18, (rnd() - .5) * 12, -10 - rnd() * 18),
+      scatter: new THREE.Vector3((rnd() - .5) * 2, (rnd() - .5) * 2, 0),
+      cloud: new THREE.Vector3((rnd() < .5 ? -1 : 1) * (4 + rnd() * 9), (rnd() - .5) * 10, -12 - rnd() * 12), delay: 0 });
+    x += gl.ha * scale - 0.02;
+  }
+  wideW = x; stackW = x - wordStart;
+  letters.forEach((L, i) => { L.delay = i * 0.09; });
+  layoutName();
+  t0 = performance.now();
+});
+
+/* ---- post ---- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.3, 0.5, 0.93); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---- scroll → where we are in the story ---- */
+const scenes = [...document.querySelectorAll('[data-scene]')];
+let stage = 0, stageT = 0;
+function readStage() {
+  const mid = scrollY + innerHeight * 0.5; let s = 0;
+  for (let i = 0; i < scenes.length; i++) {
+    const top = scenes[i].offsetTop + scenes[i].offsetHeight * 0.5, next = scenes[i + 1] ? scenes[i + 1].offsetTop + scenes[i + 1].offsetHeight * 0.5 : Infinity;
+    if (i === 0 && mid < top) { s = 0; break; }
+    if (mid >= top && mid < next) { s = i + (next === Infinity ? 0 : (mid - top) / (next - top)); break; }
+  }
+  stageT = s;
+  document.getElementById('tb').classList.toggle('on', s > 0.35);
+}
+addEventListener('scroll', readStage, { passive: true }); readStage();
+
+/* pointer / tilt */
+let px = 0, py = 0, tx = 0, ty = 0;
+addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; });
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); });
+
+function layoutName() {
+  stacked = camera.aspect < 0.8;
+  const w0 = letters.filter(L => L.word === 0), w0W = w0.length ? Math.max(...w0.map(L => L.wx)) + 0.45 : 1;
+  letters.forEach((L, i) => {
+    if (stacked) { const ww = L.word ? stackW : w0W; L.home.set(L.wx - ww / 2, L.cy - 0.36 + (L.word ? -0.62 : 0.62), 0); }
+    else { L.home.set((L.word ? wordStart : 0) + L.wx - wideW / 2, L.cy - 0.36, 0); }
+    L.scatter.set((rnd() - .5) * 2, (rnd() - .5) * 2, 0).add(new THREE.Vector3(L.home.x * 1.8, L.home.y * 2.5 + (i % 2 ? 1.6 : -1.6), 15 + rnd() * 4));
+  });
+  nameW = stacked ? stackW : wideW;
+}
+function fitScale() { // make the name fill the width of the screen
+  const dist = camera.position.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), vw = vh * camera.aspect;
+  return Math.min((vw * (stacked ? 0.86 : 0.84)) / nameW, vh * (stacked ? 0.2 : 0.42));
+}
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 44 : 34; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); if (letters.length) layoutName(); readStage();
+}
+addEventListener('resize', resize); resize();
+
+let t0 = 0, last = performance.now(), T = 0;
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  stage += (stageT - stage) * Math.min(1, dt * (REDUCED ? 20 : 4.5));
+  px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+  const s = stage;
+
+  // light moves across the chrome slowly; scrolling turns it faster
+  scene.environmentRotation.set(0.15 + py * 0.08, T * 0.12 + s * 1.3 + px * 0.25, 0);
+  keyL.position.set(Math.sin(T * 0.6) * 6, -2 + Math.cos(T * 0.4) * 1.5, 6);
+
+  // the name: arrive, hold, break apart into the camera, drift as a cloud, come back together at the end
+  if (letters.length) {
+    const sc = fitScale(), intro = t0 ? (now - t0) / 1000 : 0;
+    const scat = sm(0.05, 0.75, s), cloudK = sm(0.6, 1.35, s), back = sm(3.35, 4.0, s);
+    letters.forEach((L, i) => {
+      const a = REDUCED ? 1 : sm(L.delay, L.delay + 1.6, intro);
+      // home (with a slow breathing float)
+      _v.copy(L.home).multiplyScalar(sc); _v.y += Math.sin(T * 0.9 + i) * 0.04 * sc;
+      // fly in from the dark
+      _v2.copy(L.flyIn); _v.lerpVectors(_v2, _v, a);
+      // scatter past the camera
+      _v.lerp(_v2.copy(L.home).multiplyScalar(sc).add(L.scatter), scat * (1 - cloudK));
+      // cloud
+      const cl = _v2.copy(L.cloud); cl.x += Math.sin(T * 0.2 + i * 1.7) * 1.2; cl.y += Math.cos(T * 0.17 + i) * 0.8;
+      _v.lerp(cl, cloudK * (1 - back));
+      // back together, a bit smaller, higher up
+      if (back > 0) { const vh = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); _v2.copy(L.home).multiplyScalar(sc * 0.62); _v2.y += vh * 0.3; _v.lerp(_v2, back); }
+      L.m.position.copy(_v);
+      const spinK = (1 - a) * 1.6 + scat * (1 - back) * 1.2 + cloudK * (1 - back) * (0.4 + T * 0.05);
+      L.m.rotation.set(L.spin.x * spinK + py * 0.12, L.spin.y * spinK + px * 0.22, L.spin.z * spinK * 0.5);
+      L.m.scale.setScalar(sc * lerp(1, 0.75, cloudK * (1 - back)) * lerp(1, 0.62, back));
+    });
+    name.rotation.y = px * 0.12; name.rotation.x = py * 0.06;
+  }
+
+  // studio columns rise for the AgamiPark part
+  const up = sm(0.45, 1.0, s) * (1 - sm(1.45, 1.95, s));
+  cols.visible = up > 0.001;
+  if (cols.visible) {
+    const wide = camera.aspect > 1;
+    cols.position.set(wide ? 3.6 : 0, wide ? -1.6 : -5.6, 1);
+    cols.rotation.y = -0.35 + px * 0.2 + Math.sin(T * 0.3) * 0.05; cols.rotation.x = 0.12;
+    colMeshes.forEach((c, i) => {
+      const k = sm(i * 0.08, 0.6 + i * 0.08, up), h = c.h * (wide ? 1 : 0.7) * Math.max(0.001, k);
+      c.g.scale.set(1, h, 1); c.g.position.y = h / 2;
+      if (c.fill) { const f = 0.35 + 0.25 * Math.sin(T * 1.2); c.fill.scale.y = f; c.fill.position.y = -0.5 + f / 2; }
+    });
+  }
+
+  bloom.strength = 0.28 + up * 0.12;
+  composer.render();
+}
+requestAnimationFrame(frame);

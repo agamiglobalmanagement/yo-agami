@@ -10,108 +10,79 @@
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Archivo";src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{
-  --bone:#ecebe8;
-  --silver:#9c9ea5;
-  --dim:#5d5f65;
-  --blood:#b3121f;
-  --wine:#5e0913;
-  --line:rgba(236,235,232,.13);
-  --pad:clamp(18px,4vw,56px);
-  --chrome:linear-gradient(180deg,#fbfbfc 0%,#dadbdf 38%,#6a6b71 50%,#9a9ba1 58%,#eef0f2 100%);
-}
+:root{--bone:#ecebe8;--silver:#9c9ea5;--blood:#c1121f;--pad:clamp(22px,5vw,80px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#000;color:var(--bone);font-family:"Archivo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{font-size:16px;line-height:1.55;overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 a{color:inherit;text-decoration:none;-webkit-user-drag:none}
 img{display:block;max-width:100%;height:auto;-webkit-user-drag:none;pointer-events:none}
-:focus-visible{outline:2px solid var(--blood);outline-offset:3px;border-radius:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:2px solid var(--blood);outline-offset:4px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* The whole site is one sheet, ruled like the back of a record sleeve. */
-.sheet{position:relative;min-height:100svh;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(14px,2vw,28px);padding:0 var(--pad);isolation:isolate}
-.sheet::before{content:"";position:absolute;inset:0 0 auto 0;height:min(120vh,1100px);z-index:-1;pointer-events:none;background:
-  radial-gradient(40% 50% at 22% 40%,rgba(120,8,22,.42),transparent 70%),
-  radial-gradient(28% 34% at 85% 18%,rgba(70,6,16,.35),transparent 70%);animation:drift 24s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate3d(3%,-3%,0) scale(1.06)}}
-.row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;border-top:1px solid var(--line);padding:clamp(18px,2.2vw,28px) 0}
-.k{color:var(--silver);font-size:13px;line-height:1.4;font-weight:500;letter-spacing:.01em;font-stretch:100%}
-.v{font-size:clamp(16px,1.25vw,18px);color:var(--bone)}
-.v p+p{margin-top:.8em}
-.muted{color:var(--silver)}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-2%)}60%{transform:translate(-2%,-4%)}80%{transform:translate(4%,2%)}}
 
-/* head line */
-.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;padding:calc(16px + env(safe-area-inset-top)) 0 16px;font-size:14px}
-.top b{font-weight:700;font-stretch:125%;letter-spacing:-.01em}
-.top nav{display:flex;gap:clamp(16px,2.4vw,30px)}
-.top nav a{color:var(--silver);transition:color .2s}
-.top nav a:hover{color:var(--bone)}
+/* top */
+.top{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(18px + env(safe-area-inset-top)) var(--pad) 0;font-size:14px;font-weight:500;pointer-events:none}
+.top>*{pointer-events:auto}
+.top b{font-stretch:125%;font-weight:800;font-size:16px;letter-spacing:-.01em;opacity:0;transition:opacity .6s}
+.top b.on{opacity:1}
+.top a.sp{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(236,235,232,.08);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(236,235,232,.18);transition:background .2s}
+.top a.sp:hover{background:rgba(236,235,232,.16)}
+.top a.sp svg{width:16px;height:16px}
 
-/* the name */
-.name{grid-column:1/-1;font-stretch:125%;font-weight:800;font-size:clamp(56px,16.4vw,264px);line-height:.86;letter-spacing:-.045em;margin:clamp(30px,6vw,90px) 0 clamp(34px,3.6vw,52px) -.05em;filter:drop-shadow(0 4px 44px rgba(120,8,22,.5))}
-.name span{display:inline-block;padding:.02em .02em .17em 0;margin-bottom:-.17em;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* scenes: text rides over the 3D */
+main{position:relative;z-index:2}
+.scene{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:18vh var(--pad)}
+.hero{justify-content:flex-end;padding-bottom:calc(9vh + env(safe-area-inset-bottom))}
+.hero .line{font-size:clamp(18px,1.8vw,24px);color:var(--bone);max-width:30ch}
+.cue{margin-top:22px;font-size:13px;color:var(--silver);display:flex;align-items:center;gap:10px}
+.cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--bone),transparent);animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
-/* intro row */
-.intro .k{grid-column:1/3}
-.intro .v{grid-column:3/8;font-size:clamp(19px,1.7vw,24px);line-height:1.38;font-weight:400}
-.intro .act{grid-column:9/-1;display:flex;justify-content:flex-end;align-items:flex-start}
-.btn{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:15px;padding:13px 22px;border-radius:999px;background:var(--bone);color:#000;transition:background .2s}
-.btn:hover{background:#fff}
-.btn svg{width:19px;height:19px;flex:none}
+.big{font-stretch:125%;font-weight:800;font-size:clamp(46px,9vw,150px);line-height:.92;letter-spacing:-.045em}
+.mid{font-stretch:118%;font-weight:700;font-size:clamp(30px,4.6vw,72px);line-height:1;letter-spacing:-.03em}
+.small{font-size:clamp(16px,1.4vw,19px);color:var(--silver);line-height:1.5}
+.studio .wordmark{width:min(92vw,780px);margin:0 0 18px -.5%;filter:drop-shadow(0 0 34px rgba(150,8,24,.55))}
+.studio .count{margin-top:26px}
+.studio .count b{color:var(--bone);font-weight:600}
 
-/* studio status: the thing that changes */
-.studio .k{grid-column:1/3}
-.studio .mark{grid-column:3/8}
-.studio .mark img{width:min(100%,520px);margin:-4px 0 14px -4px;filter:drop-shadow(0 0 24px rgba(120,8,22,.5))}
-.studio .stat{grid-column:9/-1}
-.bars{display:flex;align-items:flex-end;gap:7px;margin:4px 0 16px;height:64px}
-.bars i{width:12px;height:64px;border-radius:1px;background:var(--bone);position:relative}
-.bars i.wip{background:transparent;box-shadow:inset 0 0 0 1.5px var(--bone);overflow:hidden}
-.bars i.wip::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:var(--blood);animation:fill 3.2s ease-in-out infinite alternate}
-@keyframes fill{from{height:22%}to{height:62%}}
-.bars i.open{background:transparent;box-shadow:inset 0 0 0 1px var(--dim)}
-.stat .v{font-size:15px}
-.stat small{display:block;color:var(--dim);font-size:13px;margin-top:6px}
+.rel{gap:clamp(30px,6vh,64px)}
+.rel a{display:block;width:max-content;max-width:100%}
+.rel a .small{margin-top:10px}
 
-/* releases */
-.rel .k{grid-column:1/3}
-.rel ul{grid-column:3/-1;list-style:none;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));column-gap:inherit}
-.rel li{grid-column:span 5;border-left:1px solid var(--line);padding-left:16px;margin-bottom:6px}
-.rel li:first-child{border-left:0;padding-left:0}
-.rel a{display:block}
-.rel b{display:block;font-stretch:118%;font-weight:700;font-size:clamp(26px,2.8vw,40px);line-height:1.05;letter-spacing:-.02em;transition:color .2s}
-.rel span{display:block;color:var(--silver);font-size:14px;margin-top:6px}
-.rel a:hover b{color:#fff}
-.rel a:hover span{color:var(--bone)}
+.follow ul{list-style:none;display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px)}
+.follow a{display:inline-flex;align-items:baseline;gap:16px}
+.follow a .big{display:inline-block;transition:transform .5s cubic-bezier(.2,.7,.1,1)}
+.follow a:hover .big{transform:translateX(14px)}
+.follow a .small{font-size:14px}
 
-/* follow + contact */
-.follow .k,.contact .k{grid-column:1/3}
-.follow ul{grid-column:3/-1;list-style:none;display:flex;flex-wrap:wrap;gap:10px clamp(22px,3vw,48px)}
-.follow a{font-stretch:118%;font-weight:700;font-size:clamp(22px,2.2vw,32px);letter-spacing:-.02em;transition:color .2s}
-.follow a:hover{color:#fff}
-.follow a small{font-stretch:100%;font-weight:400;font-size:13px;color:var(--silver);letter-spacing:0;margin-left:6px}
-.contact .v{grid-column:3/9}
-.contact .v a{border-bottom:1px solid rgba(236,235,232,.4)}
-.contact .v a:hover{border-color:var(--blood)}
+.contact .mid{max-width:15ch}
+.contact .small{margin-top:22px;max-width:40ch}
+.contact .small a{color:var(--bone);border-bottom:1px solid rgba(236,235,232,.45)}
+.foot{position:relative;z-index:2;padding:0 var(--pad) calc(26px + env(safe-area-inset-bottom));font-size:13px;color:#66686e}
 
-.foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:18px 0 calc(22px + env(safe-area-inset-bottom));font-size:13px;color:var(--dim)}
+/* letters arrive: each one turns up out of the dark */
+.sp-w{display:inline-block;white-space:nowrap}
+.sp-c{display:inline-block;opacity:0;transform:translate3d(0,.55em,0) rotateX(-75deg) scale(.96);filter:blur(10px);transform-origin:50% 100%;
+  transition:opacity .9s cubic-bezier(.2,.7,.1,1),transform 1.1s cubic-bezier(.2,.7,.1,1),filter 1s cubic-bezier(.2,.7,.1,1);transition-delay:calc(var(--i) * 24ms)}
+[data-split]{perspective:600px}
+.in .sp-c,[data-split].in .sp-c{opacity:1;transform:none;filter:blur(0)}
+.rv{opacity:0;transform:translate3d(0,24px,0);filter:blur(8px);transition:opacity 1s,transform 1.1s cubic-bezier(.2,.7,.1,1),filter 1s;transition-delay:var(--d,0ms)}
+.rv.in{opacity:1;transform:none;filter:none}
 
-/* phone: same sheet, one column, still ruled */
-@media (max-width:820px){
-  .sheet{grid-template-columns:minmax(0,1fr)}
-  .row{grid-template-columns:minmax(0,1fr);row-gap:12px}
-  .row>*{grid-column:1/-1!important}
-  .top nav{display:none}
-  .name{font-size:24.2vw;line-height:.9;margin-top:clamp(40px,14vh,110px)}
-  .name span{display:block;width:max-content}
-  .intro .act{justify-content:stretch;margin-top:10px}
-  .intro .btn{width:100%;justify-content:center;padding:16px 22px;font-size:16px}
-  .studio .stat{margin-top:4px}
-  .rel ul{grid-template-columns:minmax(0,1fr);row-gap:18px}
-  .rel li{grid-column:1/-1;border-left:0;padding-left:0}
-  .follow ul{flex-direction:column;gap:12px}
+@media (max-width:760px){
+  .scene{padding:16vh var(--pad)}
+  .follow a{flex-direction:column;gap:2px}
+  .top a.sp span{display:none}
+  .top a.sp{padding:10px}
 }
+@media (prefers-reduced-motion:reduce){.sp-c,.rv{transition:none;opacity:1;transform:none;filter:none}.grain,.cue i{animation:none}}
+.fallback{display:none;font-stretch:125%;font-weight:800;font-size:15vw;line-height:.86;letter-spacing:-.045em;background:linear-gradient(180deg,#fbfbfc,#dadbdf 38%,#6a6b71 50%,#9a9ba1 58%,#eef0f2);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.15em;margin-bottom:auto;margin-top:14vh}
+.nogl .fallback{display:block}
 </style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"MusicGroup","@id":"https://agmteam.com/#artist","name":"Yo Agami","url":"https://agmteam.com/",
  "description":"Yo Agami is an underground music producer. His next album, AgamiPark, is in the studio now.",
@@ -119,83 +90,75 @@ img{display:block;max-width:100%;height:auto;-webkit-user-drag:none;pointer-even
 </script>
 </head>
 <body>
-<div class="sheet">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
 
-  <header class="top">
-    <b>Yo Agami</b>
-    <nav aria-label="Main">
-      <a href="#studio">Studio</a>
-      <a href="#music">Music</a>
-      <a href="#follow">Follow</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+<header class="top">
+  <b id="tb">Yo Agami</b>
+  <a class="sp" href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener" aria-label="Listen on Spotify">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm4.8 15.15a.66.66 0 0 1-.9.22c-2.47-1.5-5.58-1.85-9.24-1.01a.66.66 0 1 1-.3-1.28c4-.92 7.44-.52 10.22 1.17.31.19.41.6.22.9Zm1.28-2.86a.82.82 0 0 1-1.13.27c-2.83-1.74-7.14-2.24-10.48-1.23a.82.82 0 1 1-.48-1.57c3.82-1.16 8.56-.6 11.82 1.4.39.24.51.75.27 1.13Zm.11-2.98C14.8 8.8 9.2 8.6 5.95 9.6a.98.98 0 1 1-.57-1.88c3.73-1.13 9.92-.91 13.83 1.41a.98.98 0 0 1-1.02 1.68Z"/></svg>
+    <span>Listen on Spotify</span>
+  </a>
+</header>
 
-  <h1 class="name"><span>Yo</span> <span>Agami</span></h1>
+<main>
+  <section class="scene hero" data-scene="0">
+    <h1 class="sr">Yo Agami</h1>
+    <div class="fallback" aria-hidden="true">Yo Agami</div>
+    <p class="line" data-split>Underground music producer.</p>
+    <div class="cue rv" style="--d:900ms"><i></i>Scroll</div>
+  </section>
 
-  <div class="row intro">
-    <div class="k">About</div>
-    <div class="v">
-      <p>Underground music producer.</p>
-    </div>
-    <div class="act">
-      <a class="btn" href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm4.8 15.15a.66.66 0 0 1-.9.22c-2.47-1.5-5.58-1.85-9.24-1.01a.66.66 0 1 1-.3-1.28c4-.92 7.44-.52 10.22 1.17.31.19.41.6.22.9Zm1.28-2.86a.82.82 0 0 1-1.13.27c-2.83-1.74-7.14-2.24-10.48-1.23a.82.82 0 1 1-.48-1.57c3.82-1.16 8.56-.6 11.82 1.4.39.24.51.75.27 1.13Zm.11-2.98C14.8 8.8 9.2 8.6 5.95 9.6a.98.98 0 1 1-.57-1.88c3.73-1.13 9.92-.91 13.83 1.41a.98.98 0 0 1-1.02 1.68Z"/></svg>
-        Listen on Spotify
-      </a>
-    </div>
-  </div>
+  <section class="scene studio" data-scene="1" aria-label="In the studio">
+    <p class="small rv">In the studio</p>
+    <img class="wordmark rv" style="--d:120ms" src="agamipark.webp" alt="AgamiPark" width="1400" height="418">
+    <p class="mid" data-split>The next album.</p>
+    <p class="small count rv" style="--d:500ms" id="count"></p>
+  </section>
 
-  <div class="row studio" id="studio">
-    <div class="k">In the studio</div>
-    <div class="mark">
-      <img src="agamipark.webp" alt="AgamiPark" width="1400" height="418">
-      <div class="v"><p>The next album.</p></div>
-    </div>
-    <div class="stat">
-      <div class="bars" id="bars" aria-hidden="true"></div>
-      <div class="v" id="statText"></div>
-      <small id="statDate"></small>
-    </div>
-  </div>
+  <section class="scene rel" data-scene="2" aria-label="Released">
+    <p class="small rv">Out now</p>
+    <a href="https://open.spotify.com/album/3O2k2OAfbMbZL09Cazenkr" target="_blank" rel="noopener"><span class="big" data-split>Stereo 80</span><p class="small rv" style="--d:300ms">Album, 2026</p></a>
+    <a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><span class="big" data-split>Jdyhr</span><p class="small rv" style="--d:300ms">Single, 2026</p></a>
+  </section>
 
-  <div class="row rel" id="music">
-    <div class="k">Released</div>
+  <section class="scene follow" data-scene="3" aria-label="Follow">
     <ul>
-      <li><a href="https://open.spotify.com/album/3O2k2OAfbMbZL09Cazenkr" target="_blank" rel="noopener"><b>Stereo 80</b><span>Album, November 2026</span></a></li>
-      <li><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><b>Jdyhr</b><span>Single, 2026</span></a></li>
+      <li><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><span class="big" data-split>Spotify</span></a></li>
+      <li><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener"><span class="big" data-split>Instagram</span><span class="small rv">@itsyoagami</span></a></li>
+      <li><a href="https://www.tiktok.com/@itsyoagami" target="_blank" rel="noopener"><span class="big" data-split>TikTok</span><span class="small rv">@itsyoagami</span></a></li>
+      <li><a href="https://www.youtube.com/@itsyoagami" target="_blank" rel="noopener"><span class="big" data-split>YouTube</span><span class="small rv">@itsyoagami</span></a></li>
     </ul>
-  </div>
+  </section>
 
-  <div class="row follow" id="follow">
-    <div class="k">Follow</div>
-    <ul>
-      <li><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener">Spotify</a></li>
-      <li><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">Instagram<small>@itsyoagami</small></a></li>
-      <li><a href="https://www.tiktok.com/@itsyoagami" target="_blank" rel="noopener">TikTok<small>@itsyoagami</small></a></li>
-      <li><a href="https://www.youtube.com/@itsyoagami" target="_blank" rel="noopener">YouTube<small>@itsyoagami</small></a></li>
-    </ul>
-  </div>
-
-  <div class="row contact" id="contact">
-    <div class="k">Contact</div>
-    <div class="v"><p>Bookings, press and collaborations: send a message on <a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">Instagram</a>.</p></div>
-  </div>
-
-  <footer class="foot"><span>&copy; 2026 Yo Agami</span></footer>
-</div>
+  <section class="scene contact" data-scene="4" aria-label="Contact">
+    <p class="mid" data-split>Bookings, press and collaborations.</p>
+    <p class="small rv" style="--d:400ms">Send a message on <a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">Instagram</a>.</p>
+  </section>
+</main>
+<footer class="foot">&copy; 2026 Yo Agami</footer>
 
 <script>
-/* Studio status. Update these when a song is finished. Song names stay off the site. */
-var STUDIO = { finished: 3, inProgress: 1, updated: '30 December 2026' };
+/* Studio status: change these when a song is finished. Song names stay off the site. */
+window.STUDIO = { finished: 3, inProgress: 1, open: 2, updated: '30 December 2026' };
+document.getElementById('count').innerHTML = '<b>' + STUDIO.finished + ' songs finished.</b> ' + STUDIO.inProgress + ' in progress.<br>Updated ' + STUDIO.updated + '.';
 
+/* split text into letters, then reveal on the way in and fade on the way out */
 (function(){
-  var bars = document.getElementById('bars'), n = STUDIO.finished + STUDIO.inProgress + 2;
-  for (var i = 0; i < n; i++){ var b = document.createElement('i'); b.className = i < STUDIO.finished ? '' : (i < STUDIO.finished + STUDIO.inProgress ? 'wip' : 'open'); bars.appendChild(b); }
-  document.getElementById('statText').textContent = STUDIO.finished + ' songs finished. ' + (STUDIO.inProgress === 1 ? 'One more in the studio right now.' : STUDIO.inProgress + ' more in the studio right now.');
-  document.getElementById('statDate').textContent = 'Updated ' + STUDIO.updated;
-  ['contextmenu','dragstart','copy','cut'].forEach(function(t){ addEventListener(t, function(e){ e.preventDefault(); }); });
+  document.querySelectorAll('[data-split]').forEach(function(el){
+    var i = 0, words = el.textContent.split(' '); el.setAttribute('aria-label', el.textContent); el.textContent = '';
+    words.forEach(function(w, wi){
+      var ws = document.createElement('span'); ws.className = 'sp-w'; ws.setAttribute('aria-hidden', 'true');
+      for (var c of w){ var s = document.createElement('span'); s.className = 'sp-c'; s.textContent = c; s.style.setProperty('--i', i++); ws.appendChild(s); }
+      el.appendChild(ws); if (wi < words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  });
+  var io = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('in', e.isIntersecting); }); }, { rootMargin: '-12% 0px -12% 0px', threshold: 0 });
+  document.querySelectorAll('[data-split], .rv').forEach(function(el){ io.observe(el); });
+  ['dragstart','copy','cut','selectstart'].forEach(function(t){ addEventListener(t, function(e){ e.preventDefault(); }); });
+  addEventListener('contextmenu', function(e){ if (!e.target.closest('a')) e.preventDefault(); });
 })();
 </script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>
