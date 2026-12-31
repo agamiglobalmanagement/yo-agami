@@ -20,7 +20,7 @@ img{display:block;max-width:100%;height:auto;-webkit-user-drag:none;pointer-even
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+#gl{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0}
 .grain{position:fixed;inset:-50%;z-index:1;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-2%)}60%{transform:translate(-2%,-4%)}80%{transform:translate(4%,2%)}}
 
@@ -57,12 +57,14 @@ main{position:relative;z-index:2}
 .rel a{display:block;width:max-content;max-width:100%}
 .rel a .small{margin-top:10px}
 
+.follow .lbl{margin-bottom:18px}
 .follow ul{list-style:none;display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px)}
 .follow a{display:inline-flex;align-items:baseline;gap:16px}
 .follow a .big{display:inline-block;transition:transform .5s cubic-bezier(.2,.7,.1,1)}
 .follow a:hover .big{transform:translateX(14px)}
 .follow a .small{font-size:14px}
 
+.contact .lbl{margin-bottom:16px}
 .contact .mid{max-width:15ch}
 .contact .small{margin-top:22px;max-width:40ch}
 .contact .small a{color:var(--bone);border-bottom:1px solid rgba(236,235,232,.45)}
@@ -79,6 +81,14 @@ main{position:relative;z-index:2}
 
 @media (max-width:760px){
   .scene{padding:16vh var(--pad)}
+  .big{font-size:13.6vw;line-height:.95}
+  .mid{font-size:10vw;line-height:1.02}
+  .small{font-size:17px}
+  .about .mid{max-width:none}
+  .contact .mid{max-width:none}
+  .studio .wordmark{width:100%}
+  .rel{gap:44px}
+  .follow ul{gap:14px}
   .studio{justify-content:flex-start;padding-top:15vh;padding-bottom:40vh}
   .follow a{flex-direction:column;gap:2px}
   .top a.sp span{display:none}
@@ -133,6 +143,7 @@ main{position:relative;z-index:2}
   </section>
 
   <section class="scene follow" data-scene="4" aria-label="Follow">
+    <p class="small rv lbl">Follow</p>
     <ul>
       <li><a href="https://open.spotify.com/artist/18uAUC32k2x89CR8McqT75" target="_blank" rel="noopener"><span class="big" data-split>Spotify</span></a></li>
       <li><a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener"><span class="big" data-split>Instagram</span><span class="small rv">@itsyoagami</span></a></li>
@@ -142,6 +153,7 @@ main{position:relative;z-index:2}
   </section>
 
   <section class="scene contact" data-scene="5" aria-label="Contact">
+    <p class="small rv lbl">Contact</p>
     <p class="mid" data-split>Bookings, press and collaborations.</p>
     <p class="small rv" style="--d:400ms">Send a message on <a href="https://www.instagram.com/itsyoagami/" target="_blank" rel="noopener">Instagram</a>.</p>
   </section>

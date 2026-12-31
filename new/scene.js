@@ -82,7 +82,7 @@ fetch('name3d.json').then(r => r.json()).then(data => {
     const m = new THREE.Mesh(geo, chrome); name.add(m);
     letters.push({ m, word, wx: x + cx - (word ? wordStart : 0), cy, home: new THREE.Vector3(x + cx, cy, 0), spin: new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(5),
       flyIn: new THREE.Vector3((rnd() - .5) * 18, (rnd() - .5) * 12, -10 - rnd() * 18),
-      scatter: new THREE.Vector3((rnd() - .5) * 2, (rnd() - .5) * 2, 0),
+      scatter: new THREE.Vector3(), r1: rnd(), r2: rnd(), r3: rnd(),
       cloud: new THREE.Vector3((rnd() < .5 ? -1 : 1) * (4 + rnd() * 9), (rnd() - .5) * 10, -12 - rnd() * 12), delay: 0 });
     x += gl.ha * scale - 0.02;
   }
@@ -160,7 +160,7 @@ function layoutName() {
   letters.forEach((L, i) => {
     if (stacked) { const ww = L.word ? stackW : w0W; L.home.set(L.wx - ww / 2, L.cy - 0.36 + (L.word ? -0.62 : 0.62), 0); }
     else { L.home.set((L.word ? wordStart : 0) + L.wx - wideW / 2, L.cy - 0.36, 0); }
-    const side = L.home.x < 0 ? -1 : 1; L.scatter.set(side * (9 + rnd() * 5) + L.home.x * 2, L.home.y * 3 + (i % 2 ? 3 : -3) * (0.6 + rnd()), 3 + rnd() * 3);
+    const side = L.home.x < 0 ? -1 : 1; L.scatter.set(side * (9 + L.r1 * 5) + L.home.x * 2, L.home.y * 3 + (i % 2 ? 3 : -3) * (0.6 + L.r2), 3 + L.r3 * 3);
   });
   nameW = stacked ? stackW : wideW;
 }
@@ -168,11 +168,17 @@ function fitScale() { // make the name fill the width of the screen
   const dist = camera.position.z, vh = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), vw = vh * camera.aspect;
   return Math.min((vw * (stacked ? 0.86 : 0.84)) / nameW, vh * (stacked ? 0.2 : 0.42));
 }
-function resize() {
-  camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 44 : 34; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); if (letters.length) layoutName(); readStage();
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:100vh;height:100lvh;pointer-events:none;visibility:hidden'; document.body.appendChild(probe);
+let VW = 0, VH = 0;
+function resize(force) {
+  const w = innerWidth, h = Math.max(probe.offsetHeight, innerHeight);
+  if (!force && w === VW && (MOB || Math.abs(h - VH) < 2)) { readStage(); return; } // address bar moved: nothing to redo
+  VW = w; VH = h;
+  canvas.style.height = h + 'px';
+  camera.aspect = w / h; camera.fov = camera.aspect < 0.8 ? 44 : 34; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); composer.setSize(w, h); if (letters.length) layoutName(); readStage();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', () => resize(false)); addEventListener('orientationchange', () => setTimeout(() => resize(true), 250)); resize(true);
 
 let t0 = 0, last = performance.now(), T = 0, perf = [], perfDone = false;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -181,7 +187,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   // slower phones: drop sharpness a little so it stays smooth
   if (!perfDone && T > 3) { perf.push(dt); if (perf.length > 90) { perfDone = true; const avg = perf.reduce((a, b) => a + b) / perf.length;
-    if (avg > 1 / 42) { renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(innerWidth, innerHeight); } } }
+    if (avg > 1 / 42) { renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(VW, VH); } } }
   stage += (stageT - stage) * Math.min(1, dt * (REDUCED ? 20 : 2.4));
   px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
   const s = stage;
@@ -213,7 +219,7 @@ function frame(now) {
       L.m.scale.setScalar(sc * lerp(1, 0.75, cloudK * (1 - back)) * lerp(1, 0.62, back));
     });
     name.rotation.y = 0; name.rotation.x = 0;
-    chrome.envMapIntensity = lerp(1, 0.3, cloudK * (1 - back));
+    chrome.envMapIntensity = 1 - 0.7 * cloudK * (1 - back) - 0.15 * back;
   }
 
   // studio columns rise for the AgamiPark part
