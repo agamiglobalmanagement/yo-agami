@@ -89,7 +89,7 @@ fetch('name3d.json').then(r => r.json()).then(data => {
   wideW = x; stackW = x - wordStart;
   letters.forEach((L, i) => { L.delay = i * 0.09; });
   layoutName();
-  t0 = performance.now();
+  fontReady = true;
 });
 
 /* ---- stage lights: soft volumetric beams in haze, fixtures glowing at the top ---- */
@@ -180,11 +180,13 @@ function resize(force) {
 }
 addEventListener('resize', () => resize(false)); addEventListener('orientationchange', () => setTimeout(() => resize(true), 250)); resize(true);
 
-let t0 = 0, last = performance.now(), T = 0, perf = [], perfDone = false;
+let t0 = 0, fontReady = false, last = performance.now(), T = 0, perf = [], perfDone = false;
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // wait for the logo intro to finish before the name and lights start
+  if (window.__go) { T += dt; if (fontReady && !t0) t0 = now; }
   // slower phones: drop sharpness a little so it stays smooth
   if (!perfDone && T > 3) { perf.push(dt); if (perf.length > 90) { perfDone = true; const avg = perf.reduce((a, b) => a + b) / perf.length;
     if (avg > 1 / 42) { renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(VW, VH); } } }
